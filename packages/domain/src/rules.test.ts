@@ -267,3 +267,22 @@ test('rejects a rounding scale above the supported exact-decimal bound', () => {
     /Invalid rounding scale in rule excessive-rounding-scale/,
   );
 });
+
+
+test('rejects a published rule rate above the supported decimal precision', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [{
+      id: 'excessive-rate-precision',
+      tax: 'IBS',
+      validFrom: '2027-01-01',
+      ratePercent: '0.' + '1'.repeat(19),
+      source: 'official-source:example',
+      version: '2027.1',
+    }],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /ratePercent exceeds supported precision in rule excessive-rate-precision/,
+  );
+});
