@@ -57,6 +57,9 @@ function percentageOf(base: Scaled, ratePercent: Scaled): Scaled {
 }
 
 function validateRoundingPolicy(policy: RoundingPolicy, ruleId: string): void {
+  if (!policy || typeof policy !== 'object' || Array.isArray(policy)) {
+    throw new Error(`Invalid rounding policy in rule ${ruleId}`);
+  }
   if (!Number.isSafeInteger(policy.scale) || policy.scale < 0) {
     throw new Error(`Invalid rounding scale in rule ${ruleId}`);
   }
