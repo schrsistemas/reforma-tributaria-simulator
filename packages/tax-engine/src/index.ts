@@ -1,4 +1,4 @@
-import type { FiscalOperation, RoundingMode, RoundingPolicy, TaxResult, TaxRule } from '@rts/domain';
+import { resolveRuleSet, type FiscalOperation, type RoundingMode, type RoundingPolicy, type RuleResolutionContext, type RuleSet, type TaxResult, type TaxRule } from '@rts/domain';
 
 type Scaled = { value: bigint; scale: number };
 const DEFAULT_POLICY: RoundingPolicy = { scale: 2, mode: 'HALF_UP' };
@@ -116,4 +116,47 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
   }
 
   return { operationId: operation.id, calculationVersion, taxes, totalTax: format(total, 2), taxableBase: base, ruleTrace, roundingPolicy: resultPolicy };
+}
+
+
+/** Result with the exact published RuleSet identity used by the calculation. */
+export interface RuleSetTaxResult extends TaxResult {
+  ruleSet: {
+    id: string;
+    version: string;
+  };
+  warnings: string[];
+}
+
+/**
+ * Resolves a single published RuleSet and calculates using only its effective
+ * rules. The operation date and resolution date must match so a caller cannot
+ * accidentally calculate with a RuleSet selected for another date.
+ *
+ * This remains a generic IBS/CBS scenario calculation; RuleSet resolution does
+ * not imply that the tax model covers every legal classification or tax base.
+ */
+export function calculateTaxWithRuleSet(
+  operation: FiscalOperation,
+  ruleSets: RuleSet[],
+  context: RuleResolutionContext,
+  calculationVersion = '0.4.0',
+): RuleSetTaxResult {
+  if (operation.issuedAt !== context.referenceDate) {
+    throw new Error(
+      `Operation date ${operation.issuedAt} does not match RuleSet reference date ${context.referenceDate}`,
+    );
+  }
+
+  const resolution = resolveRuleSet(ruleSets, context);
+  const result = calculateTax(operation, resolution.matchedRules, calculationVersion);
+
+  return {
+    ...result,
+    ruleSet: {
+      id: resolution.ruleSet.id,
+      version: resolution.ruleSet.version,
+    },
+    warnings: resolution.warnings,
+  };
 }
