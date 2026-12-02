@@ -116,6 +116,10 @@ function validateTaxRules(rules: TaxRule[]): void {
         !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rule.ratePercent)) {
       throw new Error(`Invalid ratePercent in rule ${rule.id}: ${String(rule.ratePercent)}`);
     }
+    const [rateInteger, rateFraction = ''] = rule.ratePercent.split('.');
+    if (rateInteger.length > MAX_DECIMAL_INTEGER_DIGITS || rateFraction.length > MAX_DECIMAL_SCALE) {
+      throw new Error(`ratePercent exceeds supported precision in rule ${rule.id}`);
+    }
     if (rule.rounding !== undefined) validateRoundingPolicy(rule.rounding, rule.id);
   }
 }
