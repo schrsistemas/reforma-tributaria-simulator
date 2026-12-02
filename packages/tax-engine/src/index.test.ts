@@ -306,3 +306,59 @@ test('rejects a non-object rounding policy with a domain validation error', () =
     /Invalid rounding policy in rule test-string-rounding/,
   );
 });
+
+
+test('rejects a malformed grossAmount before calculation', () => {
+  const invalid = { ...operation('2026-12-02'), grossAmount: 'not-a-decimal' };
+
+  assert.throws(
+    () => calculateTax(invalid, []),
+    /Invalid decimal: not-a-decimal/,
+  );
+});
+
+test('rejects a negative grossAmount without treating it as the taxable base', () => {
+  const invalid = { ...operation('2026-12-02'), grossAmount: '-1.00' };
+
+  assert.throws(
+    () => calculateTax(invalid, []),
+    /Negative operation grossAmount/,
+  );
+});
+
+test('rejects duplicate fiscal item identifiers', () => {
+  const validItem = operation('2026-12-02').items[0]!;
+  const invalid = {
+    ...operation('2026-12-02'),
+    items: [validItem, { ...validItem, description: 'Second item' }],
+  };
+
+  assert.throws(
+    () => calculateTax(invalid, []),
+    /Duplicate fiscal item id: item-1/,
+  );
+});
+
+test('rejects fiscal items without a tax profile regime', () => {
+  const validItem = operation('2026-12-02').items[0]!;
+  const invalid = {
+    ...operation('2026-12-02'),
+    items: [{ ...validItem, taxProfile: null as never }],
+  };
+
+  assert.throws(
+    () => calculateTax(invalid, []),
+    /Fiscal item taxProfile regime is required: item-1/,
+  );
+});
+
+test('does not silently equate grossAmount with the sum of item values', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    grossAmount: '150.00',
+  };
+
+  const result = calculateTax(input, []);
+
+  assert.equal(result.taxableBase, '100.00');
+});
