@@ -156,7 +156,7 @@ test('does not overwrite an existing artifact destination', async () => {
       writeArtifactBundle({
         outputPath,
         bytes: Buffer.from('new-artifact'),
-        manifest: { sha256: 'new' },
+        manifest: buildTestManifest(Buffer.from('new-artifact')),
       }),
       { code: 'EEXIST' },
     );
