@@ -253,3 +253,21 @@ test('rejects duplicate identifiers in direct tax rules', () => {
     /Duplicate tax rule id: test-duplicate-rule/,
   );
 });
+
+
+test('validates rounding policy even when a direct rule is not yet effective', () => {
+  const rules = [{
+    id: 'test-future-invalid-rounding',
+    tax: 'IBS' as const,
+    validFrom: '2027-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: { scale: -1, mode: 'HALF_UP' as const },
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding scale in rule test-future-invalid-rounding/,
+  );
+});
