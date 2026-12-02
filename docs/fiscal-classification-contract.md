@@ -143,6 +143,36 @@ The URL above is a placeholder and must be replaced by the exact URL used to dow
 
 Automated tests are in `scripts/normative-artifact-manifest.test.mjs` and use synthetic bytes strictly as test fixtures, never as normative data.
 
+### 5.2 Official Conformidade Fácil JSON API capture
+
+The SVRS Conformidade Fácil service list publishes these production endpoints:
+
+- cClassTrib: `https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib`
+- cCredPres: `https://cff.svrs.rs.gov.br/api/v1/consultas/credPresumido`
+
+The service documentation states that access uses mutual TLS with an ICP-Brasil X.509 certificate. The portal's API notice recommends no more than one GET per day per company; do not poll in a loop or add an automatic high-frequency schedule.
+
+The repository provides `scripts/fetch-normative-table.mjs` to capture the raw JSON response. It selects only the two fixed official endpoints, requires a local client certificate and private key, uses HTTPS mutual TLS, a 20-second timeout and a 5 MiB response cap, rejects non-200 responses, redirects and non-JSON content, verifies JSON syntax, preserves exact response bytes, and writes a sidecar SHA-256 manifest. It does not transform rows, infer fiscal rules or publish a RuleSet.
+
+Example for the currently listed cClassTrib version:
+
+```bash
+node scripts/fetch-normative-table.mjs \
+  --table classTrib \
+  --version 1.71 \
+  --published-at 2026-10-30 \
+  --technical-note-version 1.71 \
+  --cert ./private/consumer-certificate.pem \
+  --key ./private/consumer-private-key.pem \
+  --out ./artifacts/cclasstrib-v1.71.json
+```
+
+For cCredPres, use `--table credPresumido --version 1.70 --published-at 2026-10-01 --technical-note-version 1.70` and a distinct output path. Version and publication metadata are operator-supplied from the official portal listing; the response is not treated as proof of those labels. Review the downloaded response and manifest against the portal before approving it as a source artifact.
+
+The API capture requires a valid client certificate. No certificate is embedded in the repository, and the API has not been called from this implementation environment. Therefore no real SVRS JSON artifact or digest is claimed as captured. The official static XLSX download remains a separate source artifact and is not replaced by this API response.
+
+Tests in `scripts/fetch-normative-table.test.mjs` validate configuration and endpoint restrictions; they do not prove connectivity, certificate acceptance or the live response schema.
+
 ## 6. Explicit non-goals
 
 This proposal does not:
