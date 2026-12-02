@@ -94,7 +94,7 @@ export async function writeArtifactBundle({ outputPath, bytes, manifest }) {
     // Temporary files are created beside their destinations so hard-link publication
     // remains atomic on the same filesystem and never overwrites an existing file.
     await writeFile(artifactTempPath, bytes, { flag: 'wx' });
-    await writeFile(manifestTempPath, `${JSON.stringify(manifest, null, 2)}\\n`, { flag: 'wx' });
+    await writeFile(manifestTempPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx' });
 
     await link(artifactTempPath, outputPath);
     artifactPublished = true;
