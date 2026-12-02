@@ -15,6 +15,11 @@ export interface RoundingPolicy {
 export type FiscalAmountComponentKind = 'FREIGHT' | 'INSURANCE' | 'DISCOUNT' | 'OTHER';
 export type FiscalAmountComponentSource = 'ERP' | 'FISCAL_DOCUMENT' | 'MANUAL';
 
+export interface FiscalAmountComponentAllocation {
+  itemId: string;
+  amount: DecimalString;
+}
+
 export interface FiscalAmountComponent {
   id: string;
   kind: FiscalAmountComponentKind;
@@ -22,6 +27,8 @@ export interface FiscalAmountComponent {
   source: FiscalAmountComponentSource;
   description?: string;
   sourceReference?: string;
+  /** Optional explicit allocation; allocated amounts must sum to component.amount. */
+  allocations?:FiscalAmountComponentAllocation[];
 }
 
 export interface FiscalOperation {
