@@ -1,4 +1,4 @@
-import { resolveRuleSet, type FiscalOperation, type RoundingMode, type RoundingPolicy, type RuleResolutionContext, type RuleSet, type TaxResult, type TaxRule } from '@rts/domain';
+import { MAX_DECIMAL_INTEGER_DIGITS, MAX_DECIMAL_SCALE, resolveRuleSet, type FiscalOperation, type RoundingMode, type RoundingPolicy, type RuleResolutionContext, type RuleSet, type TaxResult, type TaxRule } from '@rts/domain';
 
 type Scaled = { value: bigint; scale: number };
 const DEFAULT_POLICY: RoundingPolicy = { scale: 2, mode: 'HALF_UP' };
@@ -60,7 +60,7 @@ function validateRoundingPolicy(policy: RoundingPolicy, ruleId: string): void {
   if (!policy || typeof policy !== 'object' || Array.isArray(policy)) {
     throw new Error(`Invalid rounding policy in rule ${ruleId}`);
   }
-  if (!Number.isSafeInteger(policy.scale) || policy.scale < 0) {
+  if (!Number.isSafeInteger(policy.scale) || policy.scale < 0 || policy.scale > MAX_DECIMAL_SCALE) {
     throw new Error(`Invalid rounding scale in rule ${ruleId}`);
   }
   if (!['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP'].includes(policy.mode)) {
@@ -265,7 +265,7 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
   });
   const baseScale = Math.max(2, ...lineValues.map(value => value.scale));
   const baseValue = lineValues.reduce((sum, value) => sum + rescale(value, baseScale), 0n);
-  const base = toMoney({ value: baseValue, scale: baseScale }, DEFAULT_POLICY);
+  // Preserve the exact item-derived base through tax calculation. Formatting it\n  // at its source scale keeps the reported base auditable and avoids early cent rounding.\n  const baseScaled: Scaled = { value: baseValue, scale: baseScale };\n  const base = format(baseValue, baseScale);
 
   const taxes: TaxResult['taxes'] = {
     IBS: { base, ratePercent: '0.00', amount: '0.00' },
@@ -281,7 +281,7 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
     validateRoundingPolicy(policy, rule.id);
     const rate = parseDecimal(rule.ratePercent);
     if (rate.value < 0n) throw new Error(`Negative rate is not supported: ${rule.id}`);
-    const amount = toMoney(percentageOf(parseDecimal(base), rate), policy);
+    const amount = toMoney(percentageOf(baseScaled, rate), policy);
     taxes[tax] = { base, ratePercent: rule.ratePercent, amount };
     total = addScaled(total, parseDecimal(amount));
     ruleTrace.push({ ruleId: rule.id, tax, source: rule.source, version: rule.version });
