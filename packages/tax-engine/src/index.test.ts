@@ -377,8 +377,8 @@ test('accepts explicit operation-level commercial amount components', () => {
 
   const result = calculateTax(input, []);
 
-  // Components are preserved as input metadata and do not silently alter
-  // the generic engine's item-derived taxable base.
+  // The generic engine validates these inputs but does not yet apply them
+  // to the item-derived taxable base.
   assert.equal(result.taxableBase, '100.00');
 });
 
