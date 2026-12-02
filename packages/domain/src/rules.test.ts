@@ -247,3 +247,23 @@ test('rejects a null rounding policy in a published RuleSet', () => {
     /Invalid rounding policy in rule null-rounding-rule/,
   );
 });
+
+
+test('rejects a rounding scale above the supported exact-decimal bound', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [{
+      id: 'excessive-rounding-scale',
+      tax: 'IBS',
+      validFrom: '2027-01-01',
+      ratePercent: '0.10',
+      source: 'official-source:example',
+      version: '2027.1',
+      rounding: { scale: 19, mode: 'HALF_UP' },
+    }],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Invalid rounding scale in rule excessive-rounding-scale/,
+  );
+});
