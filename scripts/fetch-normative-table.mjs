@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-import { createWriteStream } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, link, unlink } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { get } from 'node:https';
 import { pathToFileURL } from 'node:url';
 import { createArtifactManifest } from './normative-artifact-manifest.mjs';
@@ -84,6 +83,36 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
   });
 }
 
+export async function writeArtifactBundle({ outputPath, bytes, manifest }) {
+  const manifestPath = `${outputPath}.manifest.json`;
+  const suffix = `.tmp-${randomUUID()}`;
+  const artifactTempPath = `${outputPath}${suffix}`;
+  const manifestTempPath = `${manifestPath}${suffix}`;
+  let artifactPublished = false;
+
+  try {
+    // Temporary files are created beside their destinations so hard-link publication
+    // remains atomic on the same filesystem and never overwrites an existing file.
+    await writeFile(artifactTempPath, bytes, { flag: 'wx' });
+    await writeFile(manifestTempPath, `${JSON.stringify(manifest, null, 2)}\\n`, { flag: 'wx' });
+
+    await link(artifactTempPath, outputPath);
+    artifactPublished = true;
+    await link(manifestTempPath, manifestPath);
+
+    return { outputPath, manifestPath };
+  } catch (error) {
+    // If the second publication fails, roll back only the artifact link created here.
+    if (artifactPublished) await unlink(outputPath).catch(() => {});
+    throw error;
+  } finally {
+    await Promise.all([
+      unlink(artifactTempPath).catch(() => {}),
+      unlink(manifestTempPath).catch(() => {}),
+    ]);
+  }
+}
+
 export async function fetchOfficialTable(args) {
   validateArguments(args);
   const cert = await readFile(resolve(args.cert));
@@ -117,16 +146,13 @@ export async function fetchOfficialTable(args) {
   });
 
   await mkdir(dirname(outputPath), { recursive: true });
-  await pipeline(
-    async function* () { yield bytes; },
-    createWriteStream(outputPath, { flags: 'wx' }),
-  );
-  await pipeline(
-    async function* () { yield Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`); },
-    createWriteStream(manifestPath, { flags: 'wx' }),
-  );
+  const { manifestPath: publishedManifestPath } = await writeArtifactBundle({
+    outputPath,
+    bytes,
+    manifest,
+  });
 
-  return { outputPath, manifestPath, manifest, recordRootType: Array.isArray(parsed) ? 'array' : 'object' };
+  return { outputPath, manifestPath: publishedManifestPath, manifest, recordRootType: Array.isArray(parsed) ? 'array' : 'object' };
 }
 
 async function main() {
