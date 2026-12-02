@@ -45,12 +45,19 @@ function isEffectiveOn(from: string, to: string | undefined, date: string): bool
 }
 
 function assertRuleSetStructure(ruleSet: RuleSet): void {
-  if (!ruleSet.id.trim()) throw new Error('RuleSet id is required');
-  if (!ruleSet.version.trim()) throw new Error(`RuleSet version is required: ${ruleSet.id}`);
+  if (!ruleSet || typeof ruleSet !== 'object' || Array.isArray(ruleSet)) {
+    throw new Error('Invalid RuleSet');
+  }
+  if (typeof ruleSet.id !== 'string' || !ruleSet.id.trim()) {
+    throw new Error('RuleSet id is required');
+  }
+  if (typeof ruleSet.version !== 'string' || !ruleSet.version.trim()) {
+    throw new Error(`RuleSet version is required: ${ruleSet.id}`);
+  }
   if (!Array.isArray(ruleSet.sourceSet) || ruleSet.sourceSet.length === 0) {
     throw new Error(`RuleSet sourceSet is required: ${ruleSet.id}`);
   }
-  if (ruleSet.sourceSet.some((source) => !source.trim())) {
+  if (ruleSet.sourceSet.some((source) => typeof source !== 'string' || !source.trim())) {
     throw new Error(`RuleSet sourceSet contains an empty source: ${ruleSet.id}`);
   }
   if (new Set(ruleSet.sourceSet).size !== ruleSet.sourceSet.length) {
@@ -135,10 +142,30 @@ export function resolveRuleSet(
   ruleSets: RuleSet[],
   context: RuleResolutionContext,
 ): RuleResolution {
+  if (!context || typeof context !== 'object' || Array.isArray(context)) {
+    throw new Error('Invalid RuleSet resolution context');
+  }
+  if (context.ruleSetId !== undefined &&
+      (typeof context.ruleSetId !== 'string' || !context.ruleSetId.trim())) {
+    throw new Error('Invalid RuleSet id selector');
+  }
+  if (context.ruleSetVersion !== undefined &&
+      (typeof context.ruleSetVersion !== 'string' || !context.ruleSetVersion.trim())) {
+    throw new Error('Invalid RuleSet version selector');
+  }
   assertIsoDate(context.referenceDate, 'referenceDate');
 
   if (!Array.isArray(ruleSets)) {
     throw new Error('RuleSets must be an array');
+  }
+
+  for (const ruleSet of ruleSets) {
+    if (!ruleSet || typeof ruleSet !== 'object' || Array.isArray(ruleSet)) {
+      throw new Error('Invalid RuleSet entry');
+    }
+    if (!['DRAFT', 'VALIDATED', 'PUBLISHED', 'RETIRED'].includes(ruleSet.status)) {
+      throw new Error('Invalid RuleSet status');
+    }
   }
 
   const candidates = ruleSets.filter((ruleSet) => {
