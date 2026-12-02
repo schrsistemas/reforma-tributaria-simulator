@@ -173,6 +173,14 @@ The API capture requires a valid client certificate. No certificate is embedded 
 
 Tests in `scripts/fetch-normative-table.test.mjs` validate configuration and endpoint restrictions; they do not prove connectivity, certificate acceptance or the live response schema.
 
+#### Publication behavior and recovery
+
+The CLI stages the JSON and its manifest as temporary files in the destination directory, then publishes each destination with a no-overwrite hard link. If publishing the manifest fails after the JSON link was created, the CLI attempts to remove the JSON link created by that invocation. Existing destination files are never intentionally overwritten, and concurrent publishers targeting the same pair cannot both claim the same destination names.
+
+This is a two-file publication protocol with rollback, **not a filesystem transaction**. A forced process termination or machine failure between the two link operations can leave one destination without its pair. On restart, the operator must treat an artifact without its sidecar manifest (or a manifest without its artifact) as incomplete, preserve it for investigation, and not import it. The current CLI does not perform automatic orphan recovery or overwrite an existing destination. Use a new versioned output path after reviewing/removing incomplete files manually.
+
+The tests cover successful pair publication, collision with an existing artifact, collision with an existing manifest (including rollback), and concurrent attempts. They are filesystem tests using temporary directories; they do not validate power-loss durability or network-filesystem semantics.
+
 ## 6. Explicit non-goals
 
 This proposal does not:
