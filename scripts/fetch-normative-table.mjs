@@ -30,7 +30,9 @@ function parseArguments(argv) {
 
 export function validateArguments(args) {
   for (const key of ['table', 'version', 'published-at', 'technical-note-version', 'cert', 'key', 'out']) {
-    if (!args[key]) throw new Error(`Missing required argument --${key}`);
+    if (typeof args[key] !== 'string' || args[key].trim() === '') {
+      throw new Error(`Missing required argument --${key}`);
+    }
   }
   if (!Object.hasOwn(ENDPOINTS, args.table)) {
     throw new Error('Table must be classTrib or credPresumido');
@@ -53,9 +55,12 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
     throw new Error('maxBytes must be a positive safe integer');
   }
+  if (!Buffer.isBuffer(cert) || cert.length === 0 || !Buffer.isBuffer(key) || key.length === 0) {
+    throw new Error('Non-empty mTLS certificate and private key buffers are required');
+  }
   const url = new URL(endpoint);
-  if (url.protocol !== 'https:' || url.hostname !== 'cff.svrs.rs.gov.br') {
-    throw new Error('Only the official SVRS Conformidade Fácil HTTPS endpoint is permitted');
+  if (url.protocol !== 'https:' || !Object.values(ENDPOINTS).includes(url.toString())) {
+    throw new Error('Only the fixed official SVRS Conformidade Fácil HTTPS endpoints are permitted');
   }
 
   return new Promise((resolvePromise, rejectPromise) => {
@@ -141,6 +146,9 @@ export async function fetchOfficialTable(args) {
   validateArguments(args);
   const cert = await readFile(resolve(args.cert));
   const key = await readFile(resolve(args.key));
+  if (cert.length === 0 || key.length === 0) {
+    throw new Error('Configured mTLS certificate and private key files must not be empty');
+  }
   const endpoint = ENDPOINTS[args.table];
   const bytes = await requestOfficialJson({ endpoint, cert, key });
   let parsed;
