@@ -34,8 +34,8 @@ test('rejects incomplete mTLS configuration', () => {
 });
 
 test('refuses endpoints outside the official SVRS API host', async () => {
-  await assert.rejects(
-    requestOfficialJson({
+  assert.throws(
+    () => requestOfficialJson({
       endpoint: 'https://example.com/api/v1/consultas/classTrib',
       cert: Buffer.from('not-a-certificate'),
       key: Buffer.from('not-a-key'),
