@@ -170,3 +170,37 @@ test('reports the aggregate total rounding policy independently of per-tax scale
   assert.deepEqual(result.roundingPolicy, { scale: 2, mode: 'HALF_UP' });
 });
 
+test('rejects a negative rounding scale in direct tax rules', () => {
+  const rules = [{
+    id: 'test-invalid-scale',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: { scale: -1, mode: 'HALF_UP' as const },
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding scale in rule test-invalid-scale/,
+  );
+});
+
+test('rejects an unsupported rounding mode in direct tax rules', () => {
+  const rules = [{
+    id: 'test-invalid-mode',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: { scale: 2, mode: 'BANKERS' as never },
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding mode in rule test-invalid-mode/,
+  );
+});
+
