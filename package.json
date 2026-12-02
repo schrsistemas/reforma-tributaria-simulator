@@ -3,10 +3,12 @@
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "scripts": {
-    "test": "pnpm -r test && pnpm test:normative-manifest",
+    "test": "pnpm -r test && pnpm test:normative-manifest && pnpm test:normative-fetch",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
     "test:site": "node scripts/validate-static-site.mjs",
-    "test:normative-manifest": "node --test scripts/normative-artifact-manifest.test.mjs"
+    "test:normative-manifest": "node --test scripts/normative-artifact-manifest.test.mjs",
+    "fetch:normative-classification": "node scripts/fetch-normative-table.mjs",
+    "test:normative-fetch": "node --test scripts/fetch-normative-table.test.mjs"
   }
 }
