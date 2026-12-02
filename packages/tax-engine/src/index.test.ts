@@ -362,3 +362,74 @@ test('does not silently equate grossAmount with the sum of item values', () => {
 
   assert.equal(result.taxableBase, '100.00');
 });
+
+
+test('accepts explicit operation-level commercial amount components', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    grossAmount: '115.00',
+    amountComponents: [
+      { id: 'freight-1', kind: 'FREIGHT' as const, amount: '10.00', source: 'ERP' as const },
+      { id: 'discount-1', kind: 'DISCOUNT' as const, amount: '5.00', source: 'FISCAL_DOCUMENT' as const },
+      { id: 'insurance-1', kind: 'INSURANCE' as const, amount: '10.00', source: 'MANUAL' as const },
+    ],
+  };
+
+  const result = calculateTax(input, []);
+
+  // Components are preserved as input metadata and do not silently alter
+  // the generic engine's item-derived taxable base.
+  assert.equal(result.taxableBase, '100.00');
+});
+
+test('rejects duplicate operation amount component identifiers', () => {
+  const component = {
+    id: 'freight-1',
+    kind: 'FREIGHT' as const,
+    amount: '10.00',
+    source: 'ERP' as const,
+  };
+  const input = {
+    ...operation('2026-12-02'),
+    amountComponents: [component, { ...component, amount: '12.00' }],
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Duplicate operation amount component id: freight-1/,
+  );
+});
+
+test('rejects unsupported amount component kinds', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    amountComponents: [{
+      id: 'component-1',
+      kind: 'TAX_BASE' as never,
+      amount: '10.00',
+      source: 'ERP' as const,
+    }],
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Invalid operation amount component kind: component-1/,
+  );
+});
+
+test('rejects negative operation amount components', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    amountComponents: [{
+      id: 'discount-1',
+      kind: 'DISCOUNT' as const,
+      amount: '-5.00',
+      source: 'ERP' as const,
+    }],
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Negative operation amount component: discount-1/,
+  );
+});
