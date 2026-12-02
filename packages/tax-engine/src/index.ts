@@ -139,6 +139,45 @@ function validateFiscalOperation(operation: FiscalOperation): void {
     throw new Error('At least one operation item is required');
   }
 
+  if (operation.amountComponents !== undefined) {
+    if (!Array.isArray(operation.amountComponents)) {
+      throw new Error('Operation amountComponents must be an array');
+    }
+    const componentIds = new Set<string>();
+    for (const component of operation.amountComponents) {
+      if (!component || typeof component !== 'object' || Array.isArray(component)) {
+        throw new Error('Invalid operation amount component');
+      }
+      if (typeof component.id !== 'string' || !component.id.trim()) {
+        throw new Error('Operation amount component id is required');
+      }
+      if (componentIds.has(component.id)) {
+        throw new Error(`Duplicate operation amount component id: ${component.id}`);
+      }
+      componentIds.add(component.id);
+      if (!['FREIGHT', 'INSURANCE', 'DISCOUNT', 'OTHER'].includes(component.kind)) {
+        throw new Error(`Invalid operation amount component kind: ${component.id}`);
+      }
+      if (typeof component.amount !== 'string') {
+        throw new Error(`Operation amount component amount must be a decimal string: ${component.id}`);
+      }
+      if (parseDecimal(component.amount).value < 0n) {
+        throw new Error(`Negative operation amount component: ${component.id}`);
+      }
+      if (!['ERP', 'FISCAL_DOCUMENT', 'MANUAL'].includes(component.source)) {
+        throw new Error(`Invalid operation amount component source: ${component.id}`);
+      }
+      if (component.description !== undefined &&
+          (typeof component.description !== 'string' || !component.description.trim())) {
+        throw new Error(`Invalid operation amount component description: ${component.id}`);
+      }
+      if (component.sourceReference !== undefined &&
+          (typeof component.sourceReference !== 'string' || !component.sourceReference.trim())) {
+        throw new Error(`Invalid operation amount component sourceReference: ${component.id}`);
+      }
+    }
+  }
+
   const itemIds = new Set<string>();
   for (const item of operation.items) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
