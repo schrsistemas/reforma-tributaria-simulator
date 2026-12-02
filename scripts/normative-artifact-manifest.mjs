@@ -45,9 +45,19 @@ export function createArtifactManifest({ bytes, fileName, tableId, tableVersion,
     throw new Error('sourceUrl must use HTTPS and an allow-listed official fiscal-document host');
   }
 
+  const extension = fileName.toLowerCase().split('.').pop();
+  const mediaTypeByExtension = {
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    json: 'application/json',
+  };
+  const mediaType = mediaTypeByExtension[extension];
+  if (!mediaType) throw new Error('Only XLSX and JSON normative artifacts are supported');
+
   return Object.freeze({
     schemaVersion: 1,
-    sourceId: 'portal-nacional-nfe',
+    sourceId: source.hostname.toLowerCase() === 'cff.svrs.rs.gov.br'
+      ? 'svrs-conformidade-facil'
+      : 'portal-nacional-nfe',
     sourceUrl: source.toString(),
     retrievedAt,
     publishedAt,
@@ -56,7 +66,7 @@ export function createArtifactManifest({ bytes, fileName, tableId, tableVersion,
     tableId,
     tableVersion,
     fileName: basename(fileName),
-    mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    mediaType,
     byteLength: bytes.length,
     sha256: createHash('sha256').update(bytes).digest('hex'),
     parserStatus: 'NOT_PARSED',
