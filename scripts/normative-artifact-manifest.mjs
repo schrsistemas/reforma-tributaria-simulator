@@ -13,7 +13,7 @@ const OFFICIAL_HOSTS = new Set([
 ]);
 
 function assertIsoDate(value, field) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new Error(`${field} must use YYYY-MM-DD`);
   }
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -23,7 +23,7 @@ function assertIsoDate(value, field) {
 }
 
 function assertUtcTimestamp(value, field) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d{1,3})?Z$/.test(value)) {
     throw new Error(`${field} must be an ISO-8601 UTC timestamp ending in Z`);
   }
   if (Number.isNaN(Date.parse(value))) throw new Error(`${field} is invalid`);
@@ -101,9 +101,9 @@ async function main() {
   try {
     const args = parseArguments(process.argv.slice(2));
     const manifest = await buildManifestFromFile(args);
-    process.stdout.write(`${JSON.stringify(manifest, null, 2)}\\n`);
+    process.stdout.write(`${JSON.stringify(manifest, null, 2)}\n`);
   } catch (error) {
-    process.stderr.write(`normative-artifact-manifest: ${error.message}\\n`);
+    process.stderr.write(`normative-artifact-manifest: ${error.message}\n`);
     process.exitCode = 1;
   }
 }
