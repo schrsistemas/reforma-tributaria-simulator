@@ -204,3 +204,52 @@ test('rejects an unsupported rounding mode in direct tax rules', () => {
   );
 });
 
+
+
+test('rejects impossible validity dates in direct tax rules', () => {
+  const rules = [{
+    id: 'test-invalid-rule-date',
+    tax: 'IBS' as const,
+    validFrom: '2026-02-31',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rule test-invalid-rule-date\.validFrom/,
+  );
+});
+
+test('rejects malformed rates in direct tax rules', () => {
+  const rules = [{
+    id: 'test-invalid-rate',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1,25',
+    source: 'test-fixture',
+    version: 'test-1',
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid ratePercent in rule test-invalid-rate/,
+  );
+});
+
+test('rejects duplicate identifiers in direct tax rules', () => {
+  const rule = {
+    id: 'test-duplicate-rule',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+  };
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), [rule, { ...rule, tax: 'CBS' }]),
+    /Duplicate tax rule id: test-duplicate-rule/,
+  );
+});
