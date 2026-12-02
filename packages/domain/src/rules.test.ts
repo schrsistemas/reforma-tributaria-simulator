@@ -102,6 +102,24 @@ test('rejects overlapping rules for the same tax in one RuleSet', () => {
 });
 
 
+test('rejects an unsupported tax code in a published RuleSet', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [{
+      id: 'unsupported-tax-rule',
+      tax: 'ISS' as never,
+      validFrom: '2027-01-01',
+      ratePercent: '0.10',
+      source: 'official-source:example',
+      version: '2027.1',
+    }],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Invalid tax code in rule unsupported-tax-rule/,
+  );
+});
+
 test('rejects a rule whose source is not declared by its RuleSet', () => {
   const ruleSet = publishedRuleSet({
     rules: [
