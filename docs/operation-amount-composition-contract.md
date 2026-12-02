@@ -88,3 +88,13 @@ When allocations are supplied:
 The composition result now includes an `items[]` breakdown with each item's source subtotal, allocated included adjustment, allocated excluded amount, and composed commercial amount. Components without allocations remain operation-level and are listed in `unallocatedComponentIds`; they are not distributed across items.
 
 This remains commercial traceability only. The allocation does not establish whether a value belongs to the IBS or CBS taxable base.
+
+## Independent IBS/CBS commercial scenarios
+
+The domain package exposes `composeIndependentTaxBaseScenarios(operation, policies)`. It evaluates two independent component-treatment policies, one for IBS and one for CBS, and returns each commercial composition with its own policy ID, version and source reference.
+
+Each scenario is marked `COMMERCIAL_SCENARIO_ONLY`. The returned amount is not represented as a legally determined taxable base, does not apply rates or reductions, and is not passed to `calculateTax()`. This deliberately prevents an experimental commercial treatment from silently becoming a production tax rule.
+
+The IBS and CBS policies must both be supplied. Each must identify a policy ID, version and source reference, and must explicitly define the treatment of every operation component through the underlying composition utility. Different policies may produce different amounts. A missing policy or incomplete provenance fails closed.
+
+Before this output can feed an official tax calculation, a separately approved RuleSet contract must define the legal treatment, applicable document model, item-level allocation, effective period, source provision and calculation sequence for each tax. The current API is for side-by-side scenario analysis and traceability only.
