@@ -53,7 +53,19 @@ function toMoney(value: Scaled, policy: RoundingPolicy): string {
 }
 
 function validDate(date: string, field: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) throw new Error(`Invalid ${field}: ${date}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`Invalid ${field}: ${date}`);
+  }
+
+  // Date.parse normalizes impossible calendar dates (for example, February 31)
+  // into a date in the following month. Require an exact ISO calendar round-trip.
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error(`Invalid ${field}: ${date}`);
+  }
 }
 
 function applicableRule(rules: TaxRule[], tax: TaxRule['tax'], date: string): TaxRule | undefined {
