@@ -93,6 +93,38 @@ test('refuses endpoints outside the official SVRS API host', async () => {
   );
 });
 
+test('refuses unregistered paths on the official SVRS hostname', () => {
+  assert.throws(
+    () => requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/unregistered/path',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+    }),
+    /fixed official SVRS/,
+  );
+});
+
+test('rejects empty mTLS material before opening a request', () => {
+  const mock = createMockHttpsGet({ chunks: ['{}'] });
+  assert.throws(
+    () => requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.alloc(0),
+      key: Buffer.from('key'),
+      httpsGet: mock.httpsGet,
+    }),
+    /Non-empty mTLS/,
+  );
+  assert.equal(mock.getCaptured(), undefined);
+});
+
+test('rejects whitespace-only required argument values', () => {
+  assert.throws(
+    () => validateArguments({ ...validArgs, version: '   ' }),
+    /--version/,
+  );
+});
+
 test('refuses HTTP even when hostname matches', async () => {
   assert.throws(
     () => requestOfficialJson({
