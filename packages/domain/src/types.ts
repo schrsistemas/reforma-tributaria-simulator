@@ -1,5 +1,9 @@
 export type TaxCode='IBS'|'CBS';
 export type DecimalString=string;
+/** Technical input bound for exact decimal arithmetic; not a statutory tax limit. */
+export const MAX_DECIMAL_SCALE = 18;
+/** Maximum integer digits accepted by the generic tax engine. */
+export const MAX_DECIMAL_INTEGER_DIGITS = 36;
 export type RoundingMode='HALF_UP'|'HALF_EVEN'|'DOWN'|'UP';
 
 export interface RoundingPolicy {
