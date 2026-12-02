@@ -50,6 +50,12 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
   if (!Array.isArray(ruleSet.sourceSet) || ruleSet.sourceSet.length === 0) {
     throw new Error(`RuleSet sourceSet is required: ${ruleSet.id}`);
   }
+  if (ruleSet.sourceSet.some((source) => !source.trim())) {
+    throw new Error(`RuleSet sourceSet contains an empty source: ${ruleSet.id}`);
+  }
+  if (new Set(ruleSet.sourceSet).size !== ruleSet.sourceSet.length) {
+    throw new Error(`RuleSet sourceSet contains duplicate sources: ${ruleSet.id}`);
+  }
   if (!Array.isArray(ruleSet.rules)) {
     throw new Error(`RuleSet rules must be an array: ${ruleSet.id}`);
   }
@@ -73,6 +79,9 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
     if (!rule.source.trim() || !rule.version.trim()) {
       throw new Error(`Rule source and version are required: ${rule.id}`);
     }
+    if (!ruleSet.sourceSet.includes(rule.source)) {
+      throw new Error(`Rule source is not declared by RuleSet ${ruleSet.id}: ${rule.id}`);
+    }
     if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rule.ratePercent)) {
       throw new Error(`Invalid ratePercent in rule ${rule.id}: ${rule.ratePercent}`);
     }
@@ -82,6 +91,15 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
       if (rule.validTo < rule.validFrom) {
         throw new Error(`Invalid rule validity period: ${rule.id}`);
       }
+    }
+    if (rule.validFrom < ruleSet.effectiveFrom) {
+      throw new Error(`Rule starts before RuleSet effective period: ${rule.id}`);
+    }
+    if (
+      ruleSet.effectiveTo !== undefined &&
+      (rule.validTo === undefined || rule.validTo > ruleSet.effectiveTo)
+    ) {
+      throw new Error(`Rule exceeds RuleSet effective period: ${rule.id}`);
     }
     if (rule.rounding !== undefined) {
       if (!Number.isSafeInteger(rule.rounding.scale) || rule.rounding.scale < 0) {
