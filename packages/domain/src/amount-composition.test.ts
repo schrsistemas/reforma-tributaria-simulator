@@ -159,12 +159,14 @@ test('reconciles allocated components separately for each item', () => {
       itemId: 'item-1',
       itemSubtotal: '60.00',
       allocatedComponentAdjustment: '6.00',
+      excludedComponentAmount: '0.00',
       composedCommercialAmount: '66.00',
     },
     {
       itemId: 'item-2',
       itemSubtotal: '40.00',
       allocatedComponentAdjustment: '-1.00',
+      excludedComponentAmount: '0.00',
       composedCommercialAmount: '39.00',
     },
   ]);
@@ -224,4 +226,5 @@ test('reports unallocated operation-level components without distributing them',
 
   assert.deepEqual(result.unallocatedComponentIds, ['freight-1', 'discount-1', 'insurance-1']);
   assert.equal(result.items[0]?.allocatedComponentAdjustment, '0.00');
+  assert.equal(result.items[0]?.excludedComponentAmount, '0.00');
 });
