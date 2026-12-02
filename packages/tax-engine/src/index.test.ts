@@ -271,3 +271,38 @@ test('validates rounding policy even when a direct rule is not yet effective', (
     /Invalid rounding scale in rule test-future-invalid-rounding/,
   );
 });
+
+
+test('rejects a null rounding policy with a domain validation error', () => {
+  const rules = [{
+    id: 'test-null-rounding',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: null as never,
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding policy in rule test-null-rounding/,
+  );
+});
+
+test('rejects a non-object rounding policy with a domain validation error', () => {
+  const rules = [{
+    id: 'test-string-rounding',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: 'HALF_UP' as never,
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding policy in rule test-string-rounding/,
+  );
+});
