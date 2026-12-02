@@ -45,8 +45,8 @@ test('refuses endpoints outside the official SVRS API host', async () => {
 });
 
 test('refuses HTTP even when hostname matches', async () => {
-  await assert.rejects(
-    requestOfficialJson({
+  assert.throws(
+    () => requestOfficialJson({
       endpoint: 'http://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
       cert: Buffer.from('not-a-certificate'),
       key: Buffer.from('not-a-key'),
