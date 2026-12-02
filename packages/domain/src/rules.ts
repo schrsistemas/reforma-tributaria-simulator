@@ -1,4 +1,4 @@
-import type { TaxCode, TaxRule } from './types.js';
+import { MAX_DECIMAL_SCALE, type TaxCode, type TaxRule } from './types.js';
 
 export interface RuleSet {
   id: string;
@@ -121,7 +121,7 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
       if (!rule.rounding || typeof rule.rounding !== 'object' || Array.isArray(rule.rounding)) {
         throw new Error(`Invalid rounding policy in rule ${rule.id}`);
       }
-      if (!Number.isSafeInteger(rule.rounding.scale) || rule.rounding.scale < 0) {
+      if (!Number.isSafeInteger(rule.rounding.scale) || rule.rounding.scale < 0 || rule.rounding.scale > MAX_DECIMAL_SCALE) {
         throw new Error(`Invalid rounding scale in rule ${rule.id}`);
       }
       if (!['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP'].includes(rule.rounding.mode)) {
