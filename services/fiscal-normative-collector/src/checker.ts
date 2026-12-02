@@ -33,6 +33,12 @@ export interface CheckOptions {
 
 const FINGERPRINT_VERSION = "html-content-v1";
 
+/** Keep source checks aligned with artifact discovery: default HTTPS only,
+ * except for the explicitly registered GNRE endpoint on port 444. */
+function allowedPort(url: URL): boolean {
+  return url.port === "" || (url.hostname.toLowerCase() === "gnre.pe.gov.br" && url.port === "444");
+}
+
 export function normalizeHtmlForFingerprint(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, " ")
@@ -131,6 +137,9 @@ export async function inspectSource(
   }
   if (!options.allowedHosts.has(url.hostname.toLowerCase())) {
     return result("REJECTED", startedAt, { errorCode: "HOST_NOT_ALLOWED" });
+  }
+  if (!allowedPort(url)) {
+    return result("REJECTED", startedAt, { errorCode: "PORT_NOT_ALLOWED" });
   }
 
   const fetcher = options.fetcher ?? fetch;
