@@ -141,3 +141,40 @@ test('allows only one concurrent publisher for the same artifact pair', async ()
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('rejects a manifest whose digest or byte length does not match the artifact', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    const outputPath = join(directory, 'table.json');
+    const bytes = Buffer.from('authoritative-bytes');
+
+    await assert.rejects(
+      writeArtifactBundle({
+        outputPath,
+        bytes,
+        manifest: { sha256: 'incorrect-digest', byteLength: bytes.length },
+      }),
+      /integrity metadata does not match/,
+    );
+    await assert.deepEqual(await readdir(directory), []);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('rejects an empty artifact before creating temporary files', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    await assert.rejects(
+      writeArtifactBundle({
+        outputPath: join(directory, 'table.json'),
+        bytes: Buffer.alloc(0),
+        manifest: { sha256: '', byteLength: 0 },
+      }),
+      /non-empty Buffer/,
+    );
+    assert.deepEqual(await readdir(directory), []);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
