@@ -56,3 +56,19 @@ These decisions must be sourced from official legislation, regulations and curre
 ## Compatibility
 
 `amountComponents` is optional. Existing operations remain valid without it. No database migration, API publication, or deployment is implied by this domain contract.
+
+## Explicit commercial reconciliation utility
+
+The domain package exposes `composeFiscalOperationAmounts(operation, policy)`. It is a commercial arithmetic utility, not a tax-base resolver.
+
+The caller must provide an explicit `componentTreatment` entry for every component ID:
+
+- `ADD`: add the positive component amount to the item subtotal;
+- `SUBTRACT`: subtract the positive component amount;
+- `EXCLUDE`: retain the component in the reported excluded total, without applying it to the composed total.
+
+No treatment is inferred from `kind`. Missing instructions and instructions for unknown component IDs are rejected. The function uses integer arithmetic with `BigInt`, preserves the maximum input decimal scale, and does not round intermediate values.
+
+The result reports item subtotal, included adjustment, excluded total, composed commercial total, declared gross amount, and the signed difference (`composedCommercialTotal - declaredGrossAmount`). `reconciled` is true only when that difference is exactly zero. It does not mutate the operation, rewrite `grossAmount`, or produce a taxable base.
+
+This utility supports explicit ERP/document reconciliation experiments while keeping legal tax treatment outside the commercial composition policy.
