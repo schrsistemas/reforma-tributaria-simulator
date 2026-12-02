@@ -278,6 +278,60 @@ test('rejects a successful response with a non-JSON content type', async () => {
   );
 });
 
+test('accepts application/json with an optional charset parameter', async () => {
+  const mock = createMockHttpsGet({ chunks: ['{"ok":true}'] });
+  const bytes = await requestOfficialJson({
+    endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+    cert: Buffer.from('cert'),
+    key: Buffer.from('key'),
+    httpsGet: mock.httpsGet,
+  });
+  assert.equal(bytes.toString('utf8'), '{"ok":true}');
+});
+
+test('rejects media types that only begin with application/json', async () => {
+  const mock = createMockHttpsGet({ contentType: 'application/jsonp', chunks: ['{}'] });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      httpsGet: mock.httpsGet,
+    }),
+    /did not return application\\/json/,
+  );
+});
+
+test('rejects invalid response limits before opening a request', async () => {
+  const mock = createMockHttpsGet({ chunks: ['{}'] });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      maxBytes: 0,
+      httpsGet: mock.httpsGet,
+    }),
+    /maxBytes must be a positive safe integer/,
+  );
+  assert.equal(mock.getCaptured(), undefined);
+});
+
+test('rejects invalid timeout values before opening a request', async () => {
+  const mock = createMockHttpsGet({ chunks: ['{}'] });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      timeoutMs: -1,
+      httpsGet: mock.httpsGet,
+    }),
+    /timeoutMs must be a positive safe integer/,
+  );
+  assert.equal(mock.getCaptured(), undefined);
+});
+
 test('aborts responses exceeding the configured byte limit', async () => {
   const mock = createMockHttpsGet({ chunks: ['1234', '5678'] });
   await assert.rejects(
