@@ -108,7 +108,6 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
   };
   const ruleTrace: TaxResult['ruleTrace'] = [];
   let total: Scaled = { value: 0n, scale: 0 };
-  let resultPolicy = DEFAULT_POLICY;
 
   for (const tax of ['IBS', 'CBS'] as const) {
     const rule = applicableRule(rules, tax, operation.issuedAt);
@@ -120,10 +119,9 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
     taxes[tax] = { base, ratePercent: rule.ratePercent, amount };
     total = addScaled(total, parseDecimal(amount));
     ruleTrace.push({ ruleId: rule.id, tax, source: rule.source, version: rule.version });
-    resultPolicy = policy;
   }
 
-  return { operationId: operation.id, calculationVersion, taxes, totalTax: toMoney(total, DEFAULT_POLICY), taxableBase: base, ruleTrace, roundingPolicy: resultPolicy };
+  return { operationId: operation.id, calculationVersion, taxes, totalTax: toMoney(total, DEFAULT_POLICY), taxableBase: base, ruleTrace, roundingPolicy: DEFAULT_POLICY };
 }
 
 
