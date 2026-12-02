@@ -6,12 +6,32 @@ export interface RoundingPolicy {
   scale:number;
   mode:RoundingMode;
 }
+
+/**
+ * Commercial operation-level adjustments reported by the source system.
+ * These values are descriptive inputs only; they do not define taxable-base
+ * treatment. That treatment must come from a separately resolved fiscal rule.
+ */
+export type FiscalAmountComponentKind = 'FREIGHT' | 'INSURANCE' | 'DISCOUNT' | 'OTHER';
+export type FiscalAmountComponentSource = 'ERP' | 'FISCAL_DOCUMENT' | 'MANUAL';
+
+export interface FiscalAmountComponent {
+  id: string;
+  kind: FiscalAmountComponentKind;
+  amount: DecimalString;
+  source: FiscalAmountComponentSource;
+  description?: string;
+  sourceReference?: string;
+}
+
 export interface FiscalOperation {
   id:string;
   issuedAt:string;
   grossAmount:DecimalString;
   currency:'BRL';
   items:FiscalItem[];
+  /** Commercial adjustments; not automatically included in taxableBase. */
+  amountComponents?:FiscalAmountComponent[];
   payment?:PaymentReference;
 }
 export interface FiscalItem {
