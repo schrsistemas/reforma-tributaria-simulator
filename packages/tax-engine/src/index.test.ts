@@ -140,3 +140,33 @@ test('preserves fractional precision when aggregating tax amounts with custom sc
   assert.equal(result.totalTax, '0.25');
 });
 
+test('reports the aggregate total rounding policy independently of per-tax scales', () => {
+  const rules = [
+    {
+      id: 'test-ibs-rounding',
+      tax: 'IBS' as const,
+      validFrom: '2026-01-01',
+      ratePercent: '0.123',
+      source: 'test-fixture',
+      version: 'test-1',
+      rounding: { scale: 3, mode: 'HALF_UP' as const },
+    },
+    {
+      id: 'test-cbs-rounding',
+      tax: 'CBS' as const,
+      validFrom: '2026-01-01',
+      ratePercent: '0.1234',
+      source: 'test-fixture',
+      version: 'test-1',
+      rounding: { scale: 4, mode: 'HALF_EVEN' as const },
+    },
+  ];
+
+  const result = calculateTax(operation('2026-12-02'), rules);
+
+  assert.equal(result.taxes.IBS.amount, '0.123');
+  assert.equal(result.taxes.CBS.amount, '0.1234');
+  assert.equal(result.totalTax, '0.25');
+  assert.deepEqual(result.roundingPolicy, { scale: 2, mode: 'HALF_UP' });
+});
+
