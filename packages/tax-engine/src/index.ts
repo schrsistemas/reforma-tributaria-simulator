@@ -115,6 +115,60 @@ function validateTaxRules(rules: TaxRule[]): void {
   }
 }
 
+function validateFiscalOperation(operation: FiscalOperation): void {
+  if (!operation || typeof operation !== 'object' || Array.isArray(operation)) {
+    throw new Error('Invalid fiscal operation');
+  }
+  if (typeof operation.id !== 'string' || !operation.id.trim()) {
+    throw new Error('Operation id is required');
+  }
+  if (typeof operation.issuedAt !== 'string') {
+    throw new Error('Operation issue date is required');
+  }
+  if (operation.currency !== 'BRL') {
+    throw new Error('Unsupported operation currency');
+  }
+  if (typeof operation.grossAmount !== 'string') {
+    throw new Error('Operation grossAmount must be a decimal string');
+  }
+  const grossAmount = parseDecimal(operation.grossAmount);
+  if (grossAmount.value < 0n) {
+    throw new Error('Negative operation grossAmount');
+  }
+  if (!Array.isArray(operation.items) || operation.items.length === 0) {
+    throw new Error('At least one operation item is required');
+  }
+
+  const itemIds = new Set<string>();
+  for (const item of operation.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error('Invalid fiscal operation item');
+    }
+    if (typeof item.id !== 'string' || !item.id.trim()) {
+      throw new Error('Fiscal item id is required');
+    }
+    if (itemIds.has(item.id)) {
+      throw new Error(`Duplicate fiscal item id: ${item.id}`);
+    }
+    itemIds.add(item.id);
+    if (typeof item.description !== 'string' || !item.description.trim()) {
+      throw new Error(`Fiscal item description is required: ${item.id}`);
+    }
+    if (typeof item.quantity !== 'string' || typeof item.unitPrice !== 'string') {
+      throw new Error(`Fiscal item quantity and unitPrice must be decimal strings: ${item.id}`);
+    }
+    if (!item.taxProfile || typeof item.taxProfile !== 'object' ||
+        typeof item.taxProfile.regime !== 'string' || !item.taxProfile.regime.trim()) {
+      throw new Error(`Fiscal item taxProfile regime is required: ${item.id}`);
+    }
+    const quantity = parseDecimal(item.quantity);
+    const unitPrice = parseDecimal(item.unitPrice);
+    if (quantity.value < 0n || unitPrice.value < 0n) {
+      throw new Error(`Negative quantity or unit price: ${item.id}`);
+    }
+  }
+}
+
 function applicableRule(rules: TaxRule[], tax: TaxRule['tax'], date: string): TaxRule | undefined {
   const matches = rules.filter(rule => rule.tax === tax && rule.validFrom <= date && (!rule.validTo || date <= rule.validTo));
   if (matches.length > 1) throw new Error(`Ambiguous ${tax} rules for ${date}: ${matches.map(rule => rule.id).join(', ')}`);
@@ -127,15 +181,13 @@ function applicableRule(rules: TaxRule[], tax: TaxRule['tax'], date: string): Ta
  * rates, reductions, credits, IS, Simples Nacional or document-specific bases.
  */
 export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calculationVersion = '0.3.0'): TaxResult {
-  if (!operation.id) throw new Error('Operation id is required');
+  validateFiscalOperation(operation);
   validDate(operation.issuedAt, 'operation.issuedAt');
   validateTaxRules(rules);
-  if (!Array.isArray(operation.items) || operation.items.length === 0) throw new Error('At least one operation item is required');
 
   const lineValues = operation.items.map(item => {
     const quantity = parseDecimal(item.quantity);
     const unitPrice = parseDecimal(item.unitPrice);
-    if (quantity.value < 0n || unitPrice.value < 0n) throw new Error('Negative quantity or unit price');
     return multiply(quantity, unitPrice);
   });
   const baseScale = Math.max(2, ...lineValues.map(value => value.scale));
