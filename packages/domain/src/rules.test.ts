@@ -100,3 +100,75 @@ test('rejects overlapping rules for the same tax in one RuleSet', () => {
     /Ambiguous IBS rules/,
   );
 });
+
+
+test('rejects a rule whose source is not declared by its RuleSet', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [
+      {
+        id: 'foreign-source-rule',
+        tax: 'IBS',
+        validFrom: '2027-01-01',
+        ratePercent: '0.10',
+        source: 'undeclared-source',
+        version: '2027.1',
+      },
+    ],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Rule source is not declared by RuleSet/,
+  );
+});
+
+test('rejects a rule that starts before its RuleSet effective period', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [
+      {
+        id: 'early-rule',
+        tax: 'IBS',
+        validFrom: '2026-12-31',
+        ratePercent: '0.10',
+        source: 'official-source:example',
+        version: '2027.1',
+      },
+    ],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Rule starts before RuleSet effective period/,
+  );
+});
+
+test('rejects an open-ended rule inside a RuleSet with a fixed end date', () => {
+  const ruleSet = publishedRuleSet({
+    effectiveTo: '2027-12-31',
+    rules: [
+      {
+        id: 'open-ended-rule',
+        tax: 'IBS',
+        validFrom: '2027-01-01',
+        ratePercent: '0.10',
+        source: 'official-source:example',
+        version: '2027.1',
+      },
+    ],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Rule exceeds RuleSet effective period/,
+  );
+});
+
+test('rejects duplicate source identifiers in a RuleSet', () => {
+  assert.throws(
+    () => resolveRuleSet(
+      [publishedRuleSet({ sourceSet: ['official-source:example', 'official-source:example'] })],
+      { referenceDate: '2027-06-30' },
+    ),
+    /duplicate sources/,
+  );
+});
