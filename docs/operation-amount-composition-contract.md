@@ -1,0 +1,58 @@
+# Operation Amount Composition Contract
+
+**Status:** additive domain input contract; taxable-base treatment remains unresolved and is not implemented by the generic calculator.
+
+## Purpose
+
+Keep commercial amounts distinct from tax conclusions. The operation carries:
+
+- `grossAmount`: gross amount reported by the source operation/document;
+- `items`: item-level quantities and unit prices;
+- `amountComponents`: operation-level commercial adjustments reported separately.
+
+These values are not interchangeable. The engine must not infer the taxable base from `grossAmount`, nor automatically add or subtract freight, insurance, discounts or other components.
+
+## Component contract
+
+Each optional `amountComponents[]` entry contains:
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique identifier within the operation |
+| `kind` | `FREIGHT`, `INSURANCE`, `DISCOUNT` or `OTHER` |
+| `amount` | Non-negative decimal amount |
+| `source` | `ERP`, `FISCAL_DOCUMENT` or `MANUAL` |
+| `description` | Optional descriptive label |
+| `sourceReference` | Optional reference to the originating record |
+
+Discounts are represented as positive magnitudes with `kind=DISCOUNT`; do not encode their sign by supplying a negative amount. This avoids double-negation and keeps the commercial meaning explicit.
+
+## Current engine behavior
+
+The generic IBS/CBS scenario engine currently:
+
+1. validates `grossAmount` as a non-negative decimal;
+2. validates component identifiers, kinds, sources and non-negative amounts;
+3. calculates its demonstration `taxableBase` from the sum of `quantity × unitPrice`;
+4. does not apply operation-level components to that base;
+5. does not require the item sum, components and `grossAmount` to reconcile.
+
+A mismatch is not automatically an error because the contract does not yet define the source-document composition rules, rounding stage, allocation between items, or legal treatment of each component.
+
+## Required work before fiscal application
+
+A production tax-base model must define, per document model and applicable legal rule:
+
+- which components participate in the document's commercial total;
+- which components participate in each tax's base;
+- whether component values are allocated to items or remain at operation level;
+- treatment of discounts, freight, insurance, returns and other charges;
+- calculation order and rounding precision;
+- source evidence, legal provision, effective dates and RuleSet version;
+- reconciliation tolerances and failure behavior.
+
+These decisions must be sourced from official legislation, regulations and current technical layouts. The generic calculator must remain explicit about unsupported cases rather than applying a universal commercial convention.
+
+## Compatibility
+
+`amountComponents` is optional. Existing operations remain valid without it. No database migration, API publication, or deployment is implied by this domain contract.
