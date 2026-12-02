@@ -119,3 +119,109 @@ test('rejects negative component amounts', () => {
     /Negative operation amount component: bad-component/,
   );
 });
+
+
+test('reconciles allocated components separately for each item', () => {
+  const input: FiscalOperation = {
+    ...operation(),
+    grossAmount: '115.00',
+    items: [
+      { id: 'item-1', description: 'Item A', quantity: '1', unitPrice: '60.00', taxProfile: { regime: 'REGULAR' } },
+      { id: 'item-2', description: 'Item B', quantity: '1', unitPrice: '40.00', taxProfile: { regime: 'REGULAR' } },
+    ],
+    amountComponents: [
+      {
+        id: 'freight-1',
+        kind: 'FREIGHT',
+        amount: '10.00',
+        source: 'ERP',
+        allocations: [
+          { itemId: 'item-1', amount: '6.00' },
+          { itemId: 'item-2', amount: '4.00' },
+        ],
+      },
+      {
+        id: 'discount-1',
+        kind: 'DISCOUNT',
+        amount: '5.00',
+        source: 'ERP',
+        allocations: [{ itemId: 'item-2', amount: '5.00' }],
+      },
+    ],
+  };
+
+  const result = composeFiscalOperationAmounts(input, {
+    componentTreatment: { 'freight-1': 'ADD', 'discount-1': 'SUBTRACT' },
+  });
+
+  assert.deepEqual(result.items, [
+    {
+      itemId: 'item-1',
+      itemSubtotal: '60.00',
+      allocatedComponentAdjustment: '6.00',
+      composedCommercialAmount: '66.00',
+    },
+    {
+      itemId: 'item-2',
+      itemSubtotal: '40.00',
+      allocatedComponentAdjustment: '-1.00',
+      composedCommercialAmount: '39.00',
+    },
+  ]);
+  assert.equal(result.composedCommercialTotal, '105.00');
+  assert.equal(result.difference, '-10.00');
+  assert.deepEqual(result.unallocatedComponentIds, []);
+});
+
+test('rejects component allocations that do not sum to the component amount', () => {
+  const input: FiscalOperation = {
+    ...operation(),
+    amountComponents: [{
+      id: 'freight-1',
+      kind: 'FREIGHT',
+      amount: '10.00',
+      source: 'ERP',
+      allocations: [{ itemId: 'item-1', amount: '9.99' }],
+    }],
+  };
+
+  assert.throws(
+    () => composeFiscalOperationAmounts(input, {
+      componentTreatment: { 'freight-1': 'ADD' },
+    }),
+    /Component allocations do not equal component amount: freight-1/,
+  );
+});
+
+test('rejects allocations that reference unknown items', () => {
+  const input: FiscalOperation = {
+    ...operation(),
+    amountComponents: [{
+      id: 'freight-1',
+      kind: 'FREIGHT',
+      amount: '10.00',
+      source: 'ERP',
+      allocations: [{ itemId: 'missing-item', amount: '10.00' }],
+    }],
+  };
+
+  assert.throws(
+    () => composeFiscalOperationAmounts(input, {
+      componentTreatment: { 'freight-1': 'ADD' },
+    }),
+    /Unknown item in component allocation: freight-1 -> missing-item/,
+  );
+});
+
+test('reports unallocated operation-level components without distributing them', () => {
+  const result = composeFiscalOperationAmounts(operation(), {
+    componentTreatment: {
+      'freight-1': 'ADD',
+      'discount-1': 'SUBTRACT',
+      'insurance-1': 'EXCLUDE',
+    },
+  });
+
+  assert.deepEqual(result.unallocatedComponentIds, ['freight-1', 'discount-1', 'insurance-1']);
+  assert.equal(result.items[0]?.allocatedComponentAdjustment, '0.00');
+});
