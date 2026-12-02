@@ -175,6 +175,40 @@ function validateFiscalOperation(operation: FiscalOperation): void {
           (typeof component.sourceReference !== 'string' || !component.sourceReference.trim())) {
         throw new Error(`Invalid operation amount component sourceReference: ${component.id}`);
       }
+      if (component.allocations !== undefined) {
+        if (!Array.isArray(component.allocations) || component.allocations.length === 0) {
+          throw new Error(`Invalid item allocations for component: ${component.id}`);
+        }
+        const operationItemIds = new Set(operation.items
+          .filter(item => item && typeof item.id === 'string')
+          .map(item => item.id));
+        const allocationItemIds = new Set<string>();
+        let allocatedTotal: Scaled = { value: 0n, scale: 0 };
+        for (const allocation of component.allocations) {
+          if (!allocation || typeof allocation !== 'object' ||
+              typeof allocation.itemId !== 'string' || !allocation.itemId.trim() ||
+              typeof allocation.amount !== 'string') {
+            throw new Error(`Invalid item allocation for component: ${component.id}`);
+          }
+          if (!operationItemIds.has(allocation.itemId)) {
+            throw new Error(`Unknown item in component allocation: ${component.id} -> ${allocation.itemId}`);
+          }
+          if (allocationItemIds.has(allocation.itemId)) {
+            throw new Error(`Duplicate item allocation: ${component.id} -> ${allocation.itemId}`);
+          }
+          allocationItemIds.add(allocation.itemId);
+          const allocationAmount = parseDecimal(allocation.amount);
+          if (allocationAmount.value < 0n) {
+            throw new Error(`Negative item allocation: ${component.id} -> ${allocation.itemId}`);
+          }
+          allocatedTotal = addScaled(allocatedTotal, allocationAmount);
+        }
+        const componentAmount = parseDecimal(component.amount);
+        const comparisonScale = Math.max(allocatedTotal.scale, componentAmount.scale);
+        if (rescale(allocatedTotal, comparisonScale) !== rescale(componentAmount, comparisonScale)) {
+          throw new Error(`Component allocations do not equal component amount: ${component.id}`);
+        }
+      }
     }
   }
 
