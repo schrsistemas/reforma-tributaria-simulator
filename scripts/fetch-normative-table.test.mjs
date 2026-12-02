@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { validateArguments, requestOfficialJson } from './fetch-normative-table.mjs';
+import { validateArguments, requestOfficialJson, writeArtifactBundle } from './fetch-normative-table.mjs';
 
 const validArgs = {
   table: 'classTrib',
@@ -53,4 +56,88 @@ test('refuses HTTP even when hostname matches', async () => {
     }),
     /official SVRS Conformidade Fácil/,
   );
+});
+
+test('publishes artifact and manifest as a consistent pair', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    const outputPath = join(directory, 'table.json');
+    const bytes = Buffer.from('[{"code":"A"}]');
+    const manifest = { sha256: 'test-hash', byteLength: bytes.length };
+    const result = await writeArtifactBundle({ outputPath, bytes, manifest });
+
+    assert.deepEqual(await readFile(outputPath), bytes);
+    assert.deepEqual(JSON.parse(await readFile(result.manifestPath, 'utf8')), manifest);
+    assert.deepEqual((await readdir(directory)).sort(), ['table.json', 'table.json.manifest.json']);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('rolls back the artifact when the manifest destination already exists', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    const outputPath = join(directory, 'table.json');
+    const manifestPath = `${outputPath}.manifest.json`;
+    const existingManifest = Buffer.from('keep-existing-manifest');
+    await writeFile(manifestPath, existingManifest);
+
+    await assert.rejects(
+      writeArtifactBundle({
+        outputPath,
+        bytes: Buffer.from('new-artifact'),
+        manifest: { sha256: 'new' },
+      }),
+      { code: 'EEXIST' },
+    );
+
+    await assert.rejects(readFile(outputPath), { code: 'ENOENT' });
+    assert.deepEqual(await readFile(manifestPath), existingManifest);
+    assert.deepEqual((await readdir(directory)), ['table.json.manifest.json']);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('does not overwrite an existing artifact destination', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    const outputPath = join(directory, 'table.json');
+    const existingArtifact = Buffer.from('keep-existing-artifact');
+    await writeFile(outputPath, existingArtifact);
+
+    await assert.rejects(
+      writeArtifactBundle({
+        outputPath,
+        bytes: Buffer.from('new-artifact'),
+        manifest: { sha256: 'new' },
+      }),
+      { code: 'EEXIST' },
+    );
+
+    assert.deepEqual(await readFile(outputPath), existingArtifact);
+    await assert.rejects(readFile(`${outputPath}.manifest.json`), { code: 'ENOENT' });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('allows only one concurrent publisher for the same artifact pair', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'normative-bundle-'));
+  try {
+    const outputPath = join(directory, 'table.json');
+    const attempts = await Promise.allSettled([
+      writeArtifactBundle({ outputPath, bytes: Buffer.from('first'), manifest: { owner: 'first' } }),
+      writeArtifactBundle({ outputPath, bytes: Buffer.from('second'), manifest: { owner: 'second' } }),
+    ]);
+
+    assert.equal(attempts.filter((item) => item.status === 'fulfilled').length, 1);
+    assert.equal(attempts.filter((item) => item.status === 'rejected').length, 1);
+    const artifact = await readFile(outputPath, 'utf8');
+    const manifest = JSON.parse(await readFile(`${outputPath}.manifest.json`, 'utf8'));
+    assert.equal(manifest.owner, artifact);
+    assert.deepEqual((await readdir(directory)).sort(), ['table.json', 'table.json.manifest.json']);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
