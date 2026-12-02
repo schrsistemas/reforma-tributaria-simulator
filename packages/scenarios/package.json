@@ -6,5 +6,8 @@
   "dependencies": {
     "@rts/domain": "workspace:*",
     "@rts/tax-engine": "workspace:*"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test"
   }
 }
