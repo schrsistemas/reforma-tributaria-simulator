@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -40,6 +41,14 @@ function createMockHttpsGet({ statusCode = 200, contentType = 'application/json;
     return request;
   };
   return { httpsGet, getCaptured: () => captured };
+}
+
+function buildTestManifest(bytes, extra = {}) {
+  return {
+    byteLength: bytes.length,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    ...extra,
+  };
 }
 
 const validArgs = {
@@ -100,7 +109,7 @@ test('publishes artifact and manifest as a consistent pair', async () => {
   try {
     const outputPath = join(directory, 'table.json');
     const bytes = Buffer.from('[{"code":"A"}]');
-    const manifest = { sha256: 'test-hash', byteLength: bytes.length };
+    const manifest = buildTestManifest(bytes);
     const result = await writeArtifactBundle({ outputPath, bytes, manifest });
 
     assert.deepEqual(await readFile(outputPath), bytes);
@@ -123,7 +132,7 @@ test('rolls back the artifact when the manifest destination already exists', asy
       writeArtifactBundle({
         outputPath,
         bytes: Buffer.from('new-artifact'),
-        manifest: { sha256: 'new' },
+        manifest: buildTestManifest(Buffer.from('new-artifact')),
       }),
       { code: 'EEXIST' },
     );
@@ -164,8 +173,16 @@ test('allows only one concurrent publisher for the same artifact pair', async ()
   try {
     const outputPath = join(directory, 'table.json');
     const attempts = await Promise.allSettled([
-      writeArtifactBundle({ outputPath, bytes: Buffer.from('first'), manifest: { owner: 'first' } }),
-      writeArtifactBundle({ outputPath, bytes: Buffer.from('second'), manifest: { owner: 'second' } }),
+      writeArtifactBundle({
+        outputPath,
+        bytes: Buffer.from('first'),
+        manifest: buildTestManifest(Buffer.from('first'), { owner: 'first' }),
+      }),
+      writeArtifactBundle({
+        outputPath,
+        bytes: Buffer.from('second'),
+        manifest: buildTestManifest(Buffer.from('second'), { owner: 'second' }),
+      }),
     ]);
 
     assert.equal(attempts.filter((item) => item.status === 'fulfilled').length, 1);
