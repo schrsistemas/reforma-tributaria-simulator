@@ -102,6 +102,9 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
       throw new Error(`Rule exceeds RuleSet effective period: ${rule.id}`);
     }
     if (rule.rounding !== undefined) {
+      if (!rule.rounding || typeof rule.rounding !== 'object' || Array.isArray(rule.rounding)) {
+        throw new Error(`Invalid rounding policy in rule ${rule.id}`);
+      }
       if (!Number.isSafeInteger(rule.rounding.scale) || rule.rounding.scale < 0) {
         throw new Error(`Invalid rounding scale in rule ${rule.id}`);
       }
