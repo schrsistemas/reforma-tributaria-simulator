@@ -142,15 +142,20 @@ export async function writeArtifactBundle({ outputPath, bytes, manifest }) {
   }
 }
 
-export async function fetchOfficialTable(args) {
+export async function fetchOfficialTable(args, dependencies = {}) {
   validateArguments(args);
-  const cert = await readFile(resolve(args.cert));
-  const key = await readFile(resolve(args.key));
+  const readFileFn = dependencies.readFile ?? readFile;
+  const requestJsonFn = dependencies.requestJson ?? requestOfficialJson;
+  const mkdirFn = dependencies.mkdir ?? mkdir;
+  const writeBundleFn = dependencies.writeBundle ?? writeArtifactBundle;
+  const nowFn = dependencies.now ?? (() => new Date());
+  const cert = await readFileFn(resolve(args.cert));
+  const key = await readFileFn(resolve(args.key));
   if (cert.length === 0 || key.length === 0) {
     throw new Error('Configured mTLS certificate and private key files must not be empty');
   }
   const endpoint = ENDPOINTS[args.table];
-  const bytes = await requestOfficialJson({ endpoint, cert, key });
+  const bytes = await requestJsonFn({ endpoint, cert, key });
   let parsed;
   try {
     parsed = JSON.parse(bytes.toString('utf8'));
@@ -177,8 +182,8 @@ export async function fetchOfficialTable(args) {
     retrievedAt,
   });
 
-  await mkdir(dirname(outputPath), { recursive: true });
-  const { manifestPath: publishedManifestPath } = await writeArtifactBundle({
+  await mkdirFn(dirname(outputPath), { recursive: true });
+  const { manifestPath: publishedManifestPath } = await writeBundleFn({
     outputPath,
     bytes,
     manifest,
