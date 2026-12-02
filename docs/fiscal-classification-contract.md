@@ -116,10 +116,32 @@ Each imported table must have an immutable manifest record with at least:
 - `tableVersion`: independently declared table version;
 - `fileName` and `mediaType`;
 - `sha256`: digest of the original bytes;
-- `parserName` and `parserVersion`;
-- `recordCount` and validation report reference.
+- `parserName` and `parserVersion` once parsing exists;
+- `recordCount` and validation report reference once validation exists.
 
 The manifest must not replace the original artifact. Parsed rows must retain a stable link to the manifest and source row/sheet. A hash alone is not sufficient provenance if the original file cannot be retrieved.
+
+### 5.1 Current integrity-capture CLI
+
+The repository now provides `scripts/normative-artifact-manifest.mjs`. It reads a local artifact as raw bytes and emits a JSON manifest with byte length and SHA-256. It does not parse spreadsheets, validate fiscal rows, download files, or publish RuleSets. The emitted `parserStatus` is deliberately `NOT_PARSED`.
+
+Example after manually downloading the XLSX from the official portal:
+
+```bash
+node scripts/normative-artifact-manifest.mjs \\
+  --file ./artifacts/cclasstrib-v1.71.xlsx \\
+  --table cClassTrib \\
+  --version 1.71 \\
+  --technical-note "IT 2025.002" \\
+  --technical-note-version 1.71 \\
+  --published-at 2026-10-30 \\
+  --source-url "https://www.nfe.fazenda.gov.br/PORTAL/EXACT-DOWNLOAD-URL" \\
+  --retrieved-at 2026-12-02T12:00:00Z
+```
+
+The URL above is a placeholder and must be replaced by the exact URL used to download the file. The CLI only accepts HTTPS URLs on an allow-list of official fiscal-document hosts. It does not trust a version label as proof of file authenticity; reviewers must compare the artifact with the official publication and retain the original bytes.
+
+Automated tests are in `scripts/normative-artifact-manifest.test.mjs` and use synthetic bytes strictly as test fixtures, never as normative data.
 
 ## 6. Explicit non-goals
 
