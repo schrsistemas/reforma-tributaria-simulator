@@ -1,9 +1,40 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { validateArguments, requestOfficialJson, writeArtifactBundle } from './fetch-normative-table.mjs';
+
+
+function createMockHttpsGet({ statusCode = 200, contentType = 'application/json; charset=utf-8', chunks = [], timeout = false } = {}) {
+  let timeoutHandler;
+  let captured;
+  const httpsGet = (url, options, callback) => {
+    captured = { url, options };
+    const request = new EventEmitter();
+    request.setTimeout = (_milliseconds, handler) => { timeoutHandler = handler; };
+    request.destroy = (error) => {
+      queueMicrotask(() => request.emit('error', error));
+      return request;
+    };
+    const response = new EventEmitter();
+    response.statusCode = statusCode;
+    response.headers = { 'content-type': contentType };
+    response.resume = () => {};
+    callback(response);
+    queueMicrotask(() => {
+      if (timeout) {
+        timeoutHandler?.();
+        return;
+      }
+      for (const chunk of chunks) response.emit('data', Buffer.from(chunk));
+      response.emit('end');
+    });
+    return request;
+  };
+  return { httpsGet, getCaptured: () => captured };
+}
 
 const validArgs = {
   table: 'classTrib',
@@ -177,4 +208,77 @@ test('rejects an empty artifact before creating temporary files', async () => {
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('requests the fixed official endpoint with mTLS and accepts a valid JSON response', async () => {
+  const mock = createMockHttpsGet({ chunks: ['{"items":[1,2]}'] });
+  const cert = Buffer.from('test-certificate');
+  const key = Buffer.from('test-private-key');
+  const body = await requestOfficialJson({
+    endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+    cert,
+    key,
+    httpsGet: mock.httpsGet,
+  });
+
+  assert.equal(body.toString('utf8'), '{"items":[1,2]}');
+  const captured = mock.getCaptured();
+  assert.equal(captured.url.hostname, 'cff.svrs.rs.gov.br');
+  assert.equal(captured.options.cert, cert);
+  assert.equal(captured.options.key, key);
+  assert.equal(captured.options.headers.accept, 'application/json');
+});
+
+test('rejects redirects and all non-200 HTTP responses without following them', async () => {
+  const mock = createMockHttpsGet({ statusCode: 302, contentType: 'text/html' });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      httpsGet: mock.httpsGet,
+    }),
+    /HTTP 302/,
+  );
+});
+
+test('rejects a successful response with a non-JSON content type', async () => {
+  const mock = createMockHttpsGet({ contentType: 'text/html', chunks: ['<html/>'] });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      httpsGet: mock.httpsGet,
+    }),
+    /application\/json/,
+  );
+});
+
+test('aborts responses exceeding the configured byte limit', async () => {
+  const mock = createMockHttpsGet({ chunks: ['1234', '5678'] });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      maxBytes: 5,
+      httpsGet: mock.httpsGet,
+    }),
+    /size limit/,
+  );
+});
+
+test('rejects a request that reaches its configured timeout', async () => {
+  const mock = createMockHttpsGet({ timeout: true });
+  await assert.rejects(
+    requestOfficialJson({
+      endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+      cert: Buffer.from('cert'),
+      key: Buffer.from('key'),
+      timeoutMs: 1,
+      httpsGet: mock.httpsGet,
+    }),
+    /timed out/,
+  );
 });
