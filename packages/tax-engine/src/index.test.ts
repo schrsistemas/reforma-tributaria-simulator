@@ -433,3 +433,40 @@ test('rejects negative operation amount components', () => {
     /Negative operation amount component: discount-1/,
   );
 });
+
+
+test('rejects operation component allocations that do not reconcile', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    amountComponents: [{
+      id: 'freight-1',
+      kind: 'FREIGHT' as const,
+      amount: '10.00',
+      source: 'ERP' as const,
+      allocations: [{ itemId: 'item-1', amount: '9.99' }],
+    }],
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Component allocations do not equal component amount: freight-1/,
+  );
+});
+
+test('rejects operation component allocations to unknown fiscal items', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    amountComponents: [{
+      id: 'freight-1',
+      kind: 'FREIGHT' as const,
+      amount: '10.00',
+      source: 'ERP' as const,
+      allocations: [{ itemId: 'missing-item', amount: '10.00' }],
+    }],
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Unknown item in component allocation: freight-1 -> missing-item/,
+  );
+});
