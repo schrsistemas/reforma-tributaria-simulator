@@ -171,7 +171,7 @@ For cCredPres, use `--table credPresumido --version 1.70 --published-at 2026-10-
 
 The API capture requires a valid client certificate. No certificate is embedded in the repository, and the API has not been called from this implementation environment. Therefore no real SVRS JSON artifact or digest is claimed as captured. The official static XLSX download remains a separate source artifact and is not replaced by this API response.
 
-Tests in `scripts/fetch-normative-table.test.mjs` validate configuration and endpoint restrictions; they do not prove connectivity, certificate acceptance or the live response schema.
+Tests in `scripts/fetch-normative-table.test.mjs` validate argument configuration, fixed-host/HTTPS restrictions, mTLS option forwarding, successful JSON transport, rejection of redirects/non-200 responses, content-type enforcement, response-size limits, request timeout, artifact/manifest integrity, no-overwrite behavior, rollback and concurrent publication. The HTTPS transport is injected only in tests so response handling can be exercised with deterministic mocks. These tests do not prove connectivity, certificate acceptance or the live response schema.
 
 #### Publication behavior and recovery
 
