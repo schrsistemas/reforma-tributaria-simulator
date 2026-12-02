@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateTax } from './index.ts';
+import { calculateTax, calculateTaxWithRuleSet } from './index.ts';
+import type { RuleSet } from '@rts/domain';
 import type { FiscalOperation } from '@rts/domain';
 
 function operation(issuedAt: string): FiscalOperation {
@@ -45,5 +46,67 @@ test('rejects non-ISO date formats', () => {
   assert.throws(
     () => calculateTax(operation('31/12/2026'), []),
     /Invalid operation\.issuedAt: 31\/12\/2026/,
+  );
+});
+
+
+function publishedRuleSet(): RuleSet {
+  return {
+    id: 'test-ruleset',
+    version: 'test-1',
+    effectiveFrom: '2026-01-01',
+    sourceSet: ['test-fixture'],
+    status: 'PUBLISHED',
+    rules: [
+      {
+        id: 'test-ibs-rule',
+        tax: 'IBS',
+        validFrom: '2026-01-01',
+        ratePercent: '1.50',
+        source: 'test-fixture',
+        version: 'test-1',
+      },
+    ],
+  };
+}
+
+test('calculates only with the effective rules from an explicitly resolved published RuleSet', () => {
+  const result = calculateTaxWithRuleSet(
+    operation('2026-12-02'),
+    [publishedRuleSet()],
+    { referenceDate: '2026-12-02', ruleSetId: 'test-ruleset', ruleSetVersion: 'test-1' },
+  );
+
+  assert.equal(result.ruleSet.id, 'test-ruleset');
+  assert.equal(result.ruleSet.version, 'test-1');
+  assert.equal(result.taxes.IBS.amount, '1.50');
+  assert.equal(result.taxes.CBS.amount, '0.00');
+  assert.equal(result.totalTax, '1.50');
+  assert.equal(result.ruleTrace[0]?.ruleId, 'test-ibs-rule');
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0] ?? '', /No effective CBS rule/);
+});
+
+test('does not calculate when operation date differs from RuleSet reference date', () => {
+  assert.throws(
+    () => calculateTaxWithRuleSet(
+      operation('2026-12-02'),
+      [publishedRuleSet()],
+      { referenceDate: '2026-12-03' },
+    ),
+    /does not match RuleSet reference date/,
+  );
+});
+
+test('does not fall back to a draft RuleSet', () => {
+  assert.throws(
+    () => calculateTaxWithRuleSet(
+      operation('2026-12-02'),
+      [publishedRuleSet().status === 'PUBLISHED'
+        ? { ...publishedRuleSet(), status: 'DRAFT' }
+        : publishedRuleSet()],
+      { referenceDate: '2026-12-02' },
+    ),
+    /No published RuleSet/,
   );
 });
