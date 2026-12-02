@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile, link, unlink } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { get } from 'node:https';
 import { pathToFileURL } from 'node:url';
@@ -84,6 +84,20 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
 }
 
 export async function writeArtifactBundle({ outputPath, bytes, manifest }) {
+  if (typeof outputPath !== 'string' || outputPath.trim() === '') {
+    throw new Error('outputPath must be a non-empty string');
+  }
+  if (!Buffer.isBuffer(bytes) || bytes.length === 0) {
+    throw new Error('Artifact bytes must be a non-empty Buffer');
+  }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new Error('manifest must be an object');
+  }
+  const actualSha256 = createHash('sha256').update(bytes).digest('hex');
+  if (manifest.sha256 !== actualSha256 || manifest.byteLength !== bytes.length) {
+    throw new Error('Manifest integrity metadata does not match artifact bytes');
+  }
+
   const manifestPath = `${outputPath}.manifest.json`;
   const suffix = `.tmp-${randomUUID()}`;
   const artifactTempPath = `${outputPath}${suffix}`;
