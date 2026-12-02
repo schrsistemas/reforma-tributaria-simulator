@@ -47,6 +47,12 @@ export function validateArguments(args) {
 }
 
 export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES, httpsGet = get }) {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('timeoutMs must be a positive safe integer');
+  }
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new Error('maxBytes must be a positive safe integer');
+  }
   const url = new URL(endpoint);
   if (url.protocol !== 'https:' || url.hostname !== 'cff.svrs.rs.gov.br') {
     throw new Error('Only the official SVRS Conformidade Fácil HTTPS endpoint is permitted');
@@ -59,8 +65,11 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
         rejectPromise(new Error(`Official endpoint returned HTTP ${response.statusCode ?? 'unknown'}`));
         return;
       }
-      const contentType = String(response.headers['content-type'] ?? '').toLowerCase();
-      if (!contentType.includes('application/json')) {
+      const contentType = String(response.headers['content-type'] ?? '')
+        .split(';', 1)[0]
+        .trim()
+        .toLowerCase();
+      if (contentType !== 'application/json') {
         response.resume();
         rejectPromise(new Error('Official endpoint did not return application/json'));
         return;
