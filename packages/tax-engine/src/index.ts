@@ -6,6 +6,11 @@ const DEFAULT_POLICY: RoundingPolicy = { scale: 2, mode: 'HALF_UP' };
 function parseDecimal(input: string): Scaled {
   const normalized = input.trim().replace(',', '.');
   if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) throw new Error(`Invalid decimal: ${input}`);
+  const unsignedInput = normalized.startsWith('-') ? normalized.slice(1) : normalized;
+  const [integerPart, fractionPart = ''] = unsignedInput.split('.');
+  if (integerPart.length > MAX_DECIMAL_INTEGER_DIGITS || fractionPart.length > MAX_DECIMAL_SCALE) {
+    throw new Error(`Decimal exceeds supported precision (integer digits: ${MAX_DECIMAL_INTEGER_DIGITS}, fractional digits: ${MAX_DECIMAL_SCALE}): ${input}`);
+  }
   const negative = normalized.startsWith('-');
   const unsigned = negative ? normalized.slice(1) : normalized;
   const [whole, fraction = ''] = unsigned.split('.');
@@ -265,7 +270,10 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
   });
   const baseScale = Math.max(2, ...lineValues.map(value => value.scale));
   const baseValue = lineValues.reduce((sum, value) => sum + rescale(value, baseScale), 0n);
-  // Preserve the exact item-derived base through tax calculation. Formatting it\n  // at its source scale keeps the reported base auditable and avoids early cent rounding.\n  const baseScaled: Scaled = { value: baseValue, scale: baseScale };\n  const base = format(baseValue, baseScale);
+  // Preserve the exact item-derived base through tax calculation.
+  // Formatting it at its source scale keeps the reported base auditable and avoids early cent rounding.
+  const baseScaled: Scaled = { value: baseValue, scale: baseScale };
+  const base = format(baseValue, baseScale);
 
   const taxes: TaxResult['taxes'] = {
     IBS: { base, ratePercent: '0.00', amount: '0.00' },
