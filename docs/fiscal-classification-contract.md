@@ -2,6 +2,7 @@
 
 **Status:** proposed; not an approved production tax model  
 **Scope:** domain contract and normative-source traceability for IBS/CBS classification  
+**Research baseline:** 2026-12-02  
 **Effective implementation:** none implied by this document
 
 ## 1. Purpose
@@ -16,14 +17,18 @@ A classification code is not itself a tax calculation. The engine must not infer
 
 ## 2. Normative evidence inspected
 
+The Portal Nacional da NF-e was checked on 2026-12-02. Its current Informes Técnicos listing identifies **Informe Técnico 2025.002 v1.71**, published on **2026-10-30**, as the vigente document. The current table listing identifies the **cClassTrib spreadsheet as v1.71**, published on 2026-10-30, and the **cCredPres spreadsheet as v1.70**, published on 2026-10-01.
+
 | Source | Evidence used | Engineering consequence |
 |---|---|---|
-| Receita Federal — Legislação da Reforma Tributária | Lists EC 132/2023, LC 214/2025, LC 227/2026 and Decreto 12.955/2026 as regulatory milestones | Rules must identify the legal instrument and its version/publication context |
-| Portal Nacional da NF-e — Informe Técnico 2025.002 v1.60 | Defines CST-IBS/CBS, cClassTrib, legal references, CBS/IBS regulation references, rate type, pRedIBS, pRedCBS and group indicators | Classification metadata and calculation parameters must be represented separately |
-| Portal Nacional da NF-e — classification table listing | Identifies the cClassTrib table version associated with IT 2025.002 v1.60 and publication on 23/06/2026 | Table imports must retain source version and publication identity |
-| Lei Complementar 214/2025, compiled text | Establishes the statutory framework for IBS, CBS and IS | Legal basis references must point to specific provisions, not only to the law as a whole |
+| Portal Nacional da NF-e — Informe Técnico 2025.002 v1.71 | Current technical note, published 2026-10-30; its change history records updates to cClassTrib and cCredPres tables | Importer must bind each table to its own source version; do not assume all tables share one version |
+| Portal Nacional da NF-e — cClassTrib table listing | Current listed version is IT 2025.002 v1.71, published 2026-10-30 | cClassTrib v1.60 is historical, not the current baseline |
+| Portal Nacional da NF-e — cCredPres table listing | Current listed spreadsheet is associated with IT 2025.002 v1.70, published 2026-10-01 | cCredPres version must be independently tracked; do not label it v1.71 without an official artifact showing that |
+| Lei Complementar 214/2025, compiled text | Statutory framework for IBS, CBS and IS | Legal basis references must point to specific provisions, not only to the law as a whole |
 
-The exact source URLs are recorded below. Before importing a table, retrieve the actual official file and preserve its checksum, publication date, source version and retrieval timestamp. This proposal does not embed a manually transcribed cClassTrib table.
+**Version correction:** an earlier draft of this contract referenced cClassTrib/cCredPres v1.60 as the current baseline. That is superseded by the official listing checked on 2026-12-02. Use cClassTrib v1.71 and cCredPres v1.70 as the current listed baselines until a newer official table is published.
+
+The official portal listing is evidence of the current publication/version labels, but the actual XLSX files have **not yet been retrieved and checksum-verified in this repository**. No classification rows have been imported. Before importing, retrieve each actual official file and preserve its checksum, publication date, source version and retrieval timestamp. Do not use third-party mirrors as the authoritative ingestion input.
 
 ## 3. Domain contract requirements
 
@@ -85,18 +90,38 @@ The resolver must fail closed when multiple published classifications or rules m
 
 Recommended lifecycle:
 
-1. Retrieve the official table/document.
-2. Preserve the original artifact and compute a cryptographic checksum.
-3. Parse into a staging dataset without changing the source artifact.
-4. Validate schema, unique codes, references, date ranges and cross-table relationships.
-5. Compare with the previous official version and produce a machine-readable diff.
-6. Require review of additions, changes, removals and legal references.
-7. Publish an immutable RuleSet version.
-8. Keep previous versions addressable for historical recalculation.
+1. Retrieve the official table/document from the Portal Nacional da NF-e or its explicitly referenced official distribution portal.
+2. Preserve the exact original artifact and compute SHA-256.
+3. Record source URL, retrieval timestamp (UTC), publication date, technical-note version, table version, original filename, MIME type and checksum.
+4. Parse into a staging dataset without changing the source artifact.
+5. Validate workbook sheets, headers, cell types, unique codes, references, date ranges and cross-table relationships.
+6. Compare with the previous official version and produce a machine-readable diff (added, changed, removed rows and changed fields).
+7. Require review of additions, changes, removals and legal references.
+8. Publish an immutable RuleSet version only after validation and approval.
+9. Keep previous source artifacts, parsed snapshots and RuleSet versions addressable for historical recalculation.
 
-No automated import may silently overwrite a published version.
+No automated import may silently overwrite a published version. A changed checksum for an unchanged version label must be treated as a source-integrity conflict and require review.
 
-## 5. Explicit non-goals
+## 5. Source artifact manifest
+
+Each imported table must have an immutable manifest record with at least:
+
+- `sourceId`: stable identifier for the official publisher/table family;
+- `sourceUrl`: exact download URL used;
+- `retrievedAt`: UTC timestamp;
+- `publishedAt`: publisher's publication date;
+- `technicalNote`: e.g. IT 2025.002;
+- `technicalNoteVersion`: e.g. 1.71;
+- `tableId`: e.g. cClassTrib or cCredPres;
+- `tableVersion`: independently declared table version;
+- `fileName` and `mediaType`;
+- `sha256`: digest of the original bytes;
+- `parserName` and `parserVersion`;
+- `recordCount` and validation report reference.
+
+The manifest must not replace the original artifact. Parsed rows must retain a stable link to the manifest and source row/sheet. A hash alone is not sufficient provenance if the original file cannot be retrieved.
+
+## 6. Explicit non-goals
 
 This proposal does not:
 
@@ -104,16 +129,17 @@ This proposal does not:
 - assert that a CST/cClassTrib combination is valid for every document model;
 - implement tax-base rules, credits, special regimes or destination allocation;
 - replace legal review;
-- certify the current generic IBS/CBS calculator as production-ready.
+- certify the current generic IBS/CBS calculator as production-ready;
+- treat a third-party mirror, CSV export or manually copied table as an official source artifact.
 
-## 6. Official sources
+## 7. Official sources
 
-- Receita Federal — Legislação: https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/legislacao/
-- Portal Nacional da NF-e — Documentos: https://www.nfe.fazenda.gov.br/PORTAL/listaConteudo.aspx?tipoConteudo=%2FNJarYc9nus%3D
-- Informe Técnico 2025.002 v1.60 (Portal Nacional da NF-e): https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?AspxAutoDetectCookieSupport=1&conteudo=jxTMMQeEVM8%3D
+- Portal Nacional da NF-e — Documentos / Diversos: https://www.nfe.fazenda.gov.br/PORTAL/listaConteudo.aspx?tipoConteudo=%2FNJarYc9nus%3D
+- Portal Nacional da NF-e — Informes Técnicos: https://www.nfe.fazenda.gov.br/PORTAL/listaConteudo.aspx?tipoConteudo=hXzemuyNHW4%3D
+- Informe Técnico 2025.002 v1.71 — publication listed on 2026-10-30 (official portal listing above).
 - Lei Complementar 214/2025 (Planalto): https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 
-## 7. Approval gate
+## 8. Approval gate
 
 Before implementing the full classification model, review and approve:
 
