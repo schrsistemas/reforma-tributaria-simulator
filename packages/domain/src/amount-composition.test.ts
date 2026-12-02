@@ -228,3 +228,47 @@ test('reports unallocated operation-level components without distributing them',
   assert.equal(result.items[0]?.allocatedComponentAdjustment, '0.00');
   assert.equal(result.items[0]?.excludedComponentAmount, '0.00');
 });
+
+
+test('reports allocated excluded component amounts at item level', () => {
+  const input: FiscalOperation = {
+    ...operation(),
+    amountComponents: [{
+      id: 'insurance-1',
+      kind: 'INSURANCE',
+      amount: '10.00',
+      source: 'ERP',
+      allocations: [{ itemId: 'item-1', amount: '10.00' }],
+    }],
+  };
+  const result = composeFiscalOperationAmounts(input, {
+    componentTreatment: { 'insurance-1': 'EXCLUDE' },
+  });
+
+  assert.equal(result.items[0]?.excludedComponentAmount, '10.00');
+  assert.equal(result.items[0]?.allocatedComponentAdjustment, '0.00');
+  assert.equal(result.items[0]?.composedCommercialAmount, '100.00');
+});
+
+test('rejects duplicate item allocations within one component', () => {
+  const input: FiscalOperation = {
+    ...operation(),
+    amountComponents: [{
+      id: 'freight-1',
+      kind: 'FREIGHT',
+      amount: '10.00',
+      source: 'ERP',
+      allocations: [
+        { itemId: 'item-1', amount: '5.00' },
+        { itemId: 'item-1', amount: '5.00' },
+      ],
+    }],
+  };
+
+  assert.throws(
+    () => composeFiscalOperationAmounts(input, {
+      componentTreatment: { 'freight-1': 'ADD' },
+    }),
+    /Duplicate item allocation: freight-1 -> item-1/,
+  );
+});
