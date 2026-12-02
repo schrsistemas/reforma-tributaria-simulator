@@ -528,3 +528,20 @@ test('rejects a rounding scale above the supported technical bound', () => {
     /Invalid rounding scale in rule excessive-rounding-scale/,
   );
 });
+
+
+test('rejects excessive rate precision even when the rule is not yet effective', () => {
+  const rules = [{
+    id: 'excessive-future-rate',
+    tax: 'IBS' as const,
+    validFrom: '2027-01-01',
+    ratePercent: '0.' + '1'.repeat(19),
+    source: 'test-fixture',
+    version: 'test-1',
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /ratePercent exceeds supported precision in rule excessive-future-rate/,
+  );
+});
