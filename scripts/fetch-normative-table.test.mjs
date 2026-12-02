@@ -298,7 +298,7 @@ test('rejects media types that only begin with application/json', async () => {
       key: Buffer.from('key'),
       httpsGet: mock.httpsGet,
     }),
-    /did not return application\\/json/,
+    /did not return application\/json/,
   );
 });
 
