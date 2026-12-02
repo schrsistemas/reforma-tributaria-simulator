@@ -46,14 +46,14 @@ export function validateArguments(args) {
   return args;
 }
 
-export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES }) {
+export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_TIMEOUT_MS, maxBytes = MAX_RESPONSE_BYTES, httpsGet = get }) {
   const url = new URL(endpoint);
   if (url.protocol !== 'https:' || url.hostname !== 'cff.svrs.rs.gov.br') {
     throw new Error('Only the official SVRS Conformidade Fácil HTTPS endpoint is permitted');
   }
 
   return new Promise((resolvePromise, rejectPromise) => {
-    const request = get(url, { cert, key, headers: { accept: 'application/json' } }, (response) => {
+    const request = httpsGet(url, { cert, key, headers: { accept: 'application/json' } }, (response) => {
       if (response.statusCode !== 200) {
         response.resume();
         rejectPromise(new Error(`Official endpoint returned HTTP ${response.statusCode ?? 'unknown'}`));
