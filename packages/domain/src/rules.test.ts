@@ -73,6 +73,43 @@ test('supports exact RuleSet id and version selection', () => {
   assert.equal(result.ruleSet.version, '2027.2');
 });
 
+test('rejects null RuleSet entries instead of throwing a runtime TypeError', () => {
+  assert.throws(
+    () => resolveRuleSet([null as never], { referenceDate: '2027-06-30' }),
+    /Invalid RuleSet entry/,
+  );
+});
+
+test('rejects malformed RuleSet status values', () => {
+  assert.throws(
+    () => resolveRuleSet(
+      [publishedRuleSet({ status: 'ACTIVE' as never })],
+      { referenceDate: '2027-06-30' },
+    ),
+    /Invalid RuleSet status/,
+  );
+});
+
+test('rejects malformed source identifiers with a domain validation error', () => {
+  assert.throws(
+    () => resolveRuleSet(
+      [publishedRuleSet({ sourceSet: [null as never] })],
+      { referenceDate: '2027-06-30' },
+    ),
+    /sourceSet contains an empty source/,
+  );
+});
+
+test('rejects malformed resolution selectors', () => {
+  assert.throws(
+    () => resolveRuleSet(
+      [publishedRuleSet()],
+      { referenceDate: '2027-06-30', ruleSetId: '   ' },
+    ),
+    /Invalid RuleSet id selector/,
+  );
+});
+
 test('rejects impossible reference dates', () => {
   assert.throws(
     () => resolveRuleSet([publishedRuleSet()], { referenceDate: '2027-02-31' }),
