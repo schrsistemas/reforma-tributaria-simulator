@@ -27,7 +27,7 @@ function assertUtcTimestamp(value, field) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
     throw new Error(`${field} must be an ISO-8601 UTC timestamp ending in Z`);
   }
-  assertIsoDate(value.slice(0, 10), \`\${field} date\`);
+  assertIsoDate(value.slice(0, 10), `${field} date`);
   if (Number.isNaN(Date.parse(value))) throw new Error(`${field} is invalid`);
 }
 
