@@ -18,6 +18,14 @@ function rescale(value: Scaled, scale: number): bigint {
   return value.value / 10n ** BigInt(value.scale - scale);
 }
 
+function addScaled(left: Scaled, right: Scaled): Scaled {
+  const scale = Math.max(left.scale, right.scale);
+  return {
+    value: rescale(left, scale) + rescale(right, scale),
+    scale,
+  };
+}
+
 function roundScaled(value: bigint, scale: number, target: number, mode: RoundingMode): bigint {
   if (scale <= target) return value * 10n ** BigInt(target - scale);
   const divisor = 10n ** BigInt(scale - target);
@@ -99,7 +107,7 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
     CBS: { base, ratePercent: '0.00', amount: '0.00' }
   };
   const ruleTrace: TaxResult['ruleTrace'] = [];
-  let total = 0n;
+  let total: Scaled = { value: 0n, scale: 0 };
   let resultPolicy = DEFAULT_POLICY;
 
   for (const tax of ['IBS', 'CBS'] as const) {
@@ -110,12 +118,12 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
     if (rate.value < 0n) throw new Error(`Negative rate is not supported: ${rule.id}`);
     const amount = toMoney(percentageOf(parseDecimal(base), rate), policy);
     taxes[tax] = { base, ratePercent: rule.ratePercent, amount };
-    total += rescale(parseDecimal(amount), 2);
+    total = addScaled(total, parseDecimal(amount));
     ruleTrace.push({ ruleId: rule.id, tax, source: rule.source, version: rule.version });
     resultPolicy = policy;
   }
 
-  return { operationId: operation.id, calculationVersion, taxes, totalTax: format(total, 2), taxableBase: base, ruleTrace, roundingPolicy: resultPolicy };
+  return { operationId: operation.id, calculationVersion, taxes, totalTax: toMoney(total, DEFAULT_POLICY), taxableBase: base, ruleTrace, roundingPolicy: resultPolicy };
 }
 
 
