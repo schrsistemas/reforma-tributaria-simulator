@@ -110,3 +110,33 @@ test('does not fall back to a draft RuleSet', () => {
     /No published RuleSet/,
   );
 });
+
+test('preserves fractional precision when aggregating tax amounts with custom scales', () => {
+  const rules = [
+    {
+      id: 'test-ibs-precision',
+      tax: 'IBS' as const,
+      validFrom: '2026-01-01',
+      ratePercent: '0.123',
+      source: 'test-fixture',
+      version: 'test-1',
+      rounding: { scale: 3, mode: 'HALF_UP' as const },
+    },
+    {
+      id: 'test-cbs-precision',
+      tax: 'CBS' as const,
+      validFrom: '2026-01-01',
+      ratePercent: '0.123',
+      source: 'test-fixture',
+      version: 'test-1',
+      rounding: { scale: 3, mode: 'HALF_UP' as const },
+    },
+  ];
+
+  const result = calculateTax(operation('2026-12-02'), rules);
+
+  assert.equal(result.taxes.IBS.amount, '0.123');
+  assert.equal(result.taxes.CBS.amount, '0.123');
+  assert.equal(result.totalTax, '0.25');
+});
+
