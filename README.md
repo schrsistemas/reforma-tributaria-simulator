@@ -350,3 +350,11 @@ Consulte [Fiscal Hub — implementação](docs/FISCAL-HUB-IMPLEMENTATION.md) e [
 O serviço `services/fiscal-normative-collector` verifica disponibilidade e hash de conteúdo dos portais oficiais cadastrados. Usa allowlist estrita de hosts HTTPS, bloqueia redirects, limita resposta a 3 MiB e registra status/ETag/Last-Modified no PostgreSQL. Alteração de hash sinaliza mudança no portal, não confirma publicação de novo ato normativo.
 
 Consulte `services/fiscal-normative-collector/README.md`. O monitor é executado sob demanda ou por agendador externo configurado pelo operador; não há cron automático nem deploy VPS nesta etapa.
+
+## Project governance and contribution
+
+- [Contributing guide](CONTRIBUTING.md) — setup, validation and fiscal-domain contribution rules.
+- [Security policy](SECURITY.md) — private vulnerability reporting and data-handling expectations.
+- [Engineering instructions](AGENTS.md) — repository-wide implementation constraints.
+
+**License status:** no root license file was found during this audit. The repository is publicly viewable, but reuse, redistribution and derivative-work permissions have not been granted by an explicit repository license. Do not infer an open-source license from public visibility.
