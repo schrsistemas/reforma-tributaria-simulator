@@ -25,3 +25,4 @@ export * from './nfse-via.js';
 export * from './nfse-via-api-catalog.js';
 export * from './nfse-obligation-calendar.js';
 export * from './amount-composition.js';
+export * from './tax-base-scenarios.js';
