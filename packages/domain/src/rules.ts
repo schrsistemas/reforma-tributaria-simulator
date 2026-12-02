@@ -73,7 +73,7 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
     if (!rule.source.trim() || !rule.version.trim()) {
       throw new Error(`Rule source and version are required: ${rule.id}`);
     }
-    if (!/^(?:0|[1-9]\d*)(?:\\.\d+)?$/.test(rule.ratePercent)) {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rule.ratePercent)) {
       throw new Error(`Invalid ratePercent in rule ${rule.id}: ${rule.ratePercent}`);
     }
     assertIsoDate(rule.validFrom, `Rule ${rule.id}.validFrom`);
