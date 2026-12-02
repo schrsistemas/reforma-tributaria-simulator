@@ -1,4 +1,4 @@
-import { MAX_DECIMAL_SCALE, type TaxCode, type TaxRule } from './types.js';
+import { MAX_DECIMAL_INTEGER_DIGITS, MAX_DECIMAL_SCALE, type TaxCode, type TaxRule } from './types.js';
 
 export interface RuleSet {
   id: string;
@@ -100,6 +100,10 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
     }
     if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rule.ratePercent)) {
       throw new Error(`Invalid ratePercent in rule ${rule.id}: ${rule.ratePercent}`);
+    }
+    const [rateInteger, rateFraction = ''] = rule.ratePercent.split('.');
+    if (rateInteger.length > MAX_DECIMAL_INTEGER_DIGITS || rateFraction.length > MAX_DECIMAL_SCALE) {
+      throw new Error(`ratePercent exceeds supported precision in rule ${rule.id}`);
     }
     assertIsoDate(rule.validFrom, `Rule ${rule.id}.validFrom`);
     if (rule.validTo !== undefined) {
