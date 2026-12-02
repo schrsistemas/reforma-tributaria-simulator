@@ -172,3 +172,23 @@ test('rejects duplicate source identifiers in a RuleSet', () => {
     /duplicate sources/,
   );
 });
+
+
+test('rejects a null rounding policy in a published RuleSet', () => {
+  const ruleSet = publishedRuleSet({
+    rules: [{
+      id: 'null-rounding-rule',
+      tax: 'IBS',
+      validFrom: '2027-01-01',
+      ratePercent: '0.10',
+      source: 'official-source:example',
+      version: '2027.1',
+      rounding: null as never,
+    }],
+  });
+
+  assert.throws(
+    () => resolveRuleSet([ruleSet], { referenceDate: '2027-06-30' }),
+    /Invalid rounding policy in rule null-rounding-rule/,
+  );
+});
