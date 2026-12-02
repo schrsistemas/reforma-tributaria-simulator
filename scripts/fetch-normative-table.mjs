@@ -29,7 +29,7 @@ function parseArguments(argv) {
   return result;
 }
 
-function validateArguments(args) {
+export function validateArguments(args) {
   for (const key of ['table', 'version', 'published-at', 'technical-note-version', 'cert', 'key', 'out']) {
     if (!args[key]) throw new Error(`Missing required argument --${key}`);
   }
