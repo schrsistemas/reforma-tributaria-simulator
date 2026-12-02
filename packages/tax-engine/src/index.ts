@@ -85,6 +85,32 @@ function validDate(date: string, field: string): void {
   }
 }
 
+function validateTaxRules(rules: TaxRule[]): void {
+  if (!Array.isArray(rules)) throw new Error('Tax rules must be an array');
+
+  const ids = new Set<string>();
+  for (const rule of rules) {
+    if (!rule || typeof rule !== 'object') throw new Error('Invalid tax rule');
+    if (typeof rule.id !== 'string' || !rule.id.trim()) throw new Error('Tax rule id is required');
+    if (ids.has(rule.id)) throw new Error(`Duplicate tax rule id: ${rule.id}`);
+    ids.add(rule.id);
+    if (rule.tax !== 'IBS' && rule.tax !== 'CBS') throw new Error(`Invalid tax code in rule ${rule.id}`);
+    if (typeof rule.source !== 'string' || !rule.source.trim() ||
+        typeof rule.version !== 'string' || !rule.version.trim()) {
+      throw new Error(`Rule source and version are required: ${rule.id}`);
+    }
+    validDate(rule.validFrom, `rule ${rule.id}.validFrom`);
+    if (rule.validTo !== undefined) {
+      validDate(rule.validTo, `rule ${rule.id}.validTo`);
+      if (rule.validTo < rule.validFrom) throw new Error(`Invalid rule validity period: ${rule.id}`);
+    }
+    if (typeof rule.ratePercent !== 'string' ||
+        !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rule.ratePercent)) {
+      throw new Error(`Invalid ratePercent in rule ${rule.id}: ${String(rule.ratePercent)}`);
+    }
+  }
+}
+
 function applicableRule(rules: TaxRule[], tax: TaxRule['tax'], date: string): TaxRule | undefined {
   const matches = rules.filter(rule => rule.tax === tax && rule.validFrom <= date && (!rule.validTo || date <= rule.validTo));
   if (matches.length > 1) throw new Error(`Ambiguous ${tax} rules for ${date}: ${matches.map(rule => rule.id).join(', ')}`);
@@ -99,6 +125,7 @@ function applicableRule(rules: TaxRule[], tax: TaxRule['tax'], date: string): Ta
 export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calculationVersion = '0.3.0'): TaxResult {
   if (!operation.id) throw new Error('Operation id is required');
   validDate(operation.issuedAt, 'operation.issuedAt');
+  validateTaxRules(rules);
   if (!Array.isArray(operation.items) || operation.items.length === 0) throw new Error('At least one operation item is required');
 
   const lineValues = operation.items.map(item => {
