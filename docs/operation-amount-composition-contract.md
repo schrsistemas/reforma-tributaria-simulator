@@ -72,3 +72,19 @@ No treatment is inferred from `kind`. Missing instructions and instructions for 
 The result reports item subtotal, included adjustment, excluded total, composed commercial total, declared gross amount, and the signed difference (`composedCommercialTotal - declaredGrossAmount`). `reconciled` is true only when that difference is exactly zero. It does not mutate the operation, rewrite `grossAmount`, or produce a taxable base.
 
 This utility supports explicit ERP/document reconciliation experiments while keeping legal tax treatment outside the commercial composition policy.
+
+## Item-level component allocation
+
+A component may optionally declare `allocations[]`, each containing an existing `itemId` and a non-negative decimal `amount`. Allocation is explicit: no proportional or equal distribution is inferred.
+
+When allocations are supplied:
+
+- at least one allocation is required;
+- each item may appear only once per component;
+- every referenced item must belong to the operation;
+- allocation amounts must sum exactly to the component amount, without rounding;
+- an allocation mismatch is rejected.
+
+The composition result now includes an `items[]` breakdown with each item's source subtotal, allocated included adjustment, allocated excluded amount, and composed commercial amount. Components without allocations remain operation-level and are listed in `unallocatedComponentIds`; they are not distributed across items.
+
+This remains commercial traceability only. The allocation does not establish whether a value belongs to the IBS or CBS taxable base.
