@@ -15,6 +15,7 @@ export interface FiscalItemAmountComposition {
   itemId: string;
   itemSubtotal: DecimalString;
   allocatedComponentAdjustment: DecimalString;
+  excludedComponentAmount: DecimalString;
   composedCommercialAmount: DecimalString;
 }
 
@@ -113,7 +114,11 @@ export function composeFiscalOperationAmounts(
   }
 
   const itemAdjustments = new Map<string, ScaledDecimal>();
-  for (const itemId of itemIds) itemAdjustments.set(itemId, { value: 0n, scale: 0 });
+  const itemExcludedAmounts = new Map<string, ScaledDecimal>();
+  for (const itemId of itemIds) {
+    itemAdjustments.set(itemId, { value: 0n, scale: 0 });
+    itemExcludedAmounts.set(itemId, { value: 0n, scale: 0 });
+  }
 
   const components = operation.amountComponents ?? [];
   const knownIds = new Set<string>();
@@ -169,7 +174,12 @@ export function composeFiscalOperationAmounts(
           throw new Error(`Negative item allocation: ${component.id} -> ${allocation.itemId}`);
         }
         allocatedTotal = add(allocatedTotal, allocatedAmount);
-        if (treatment !== 'EXCLUDE') {
+        if (treatment === 'EXCLUDE') {
+          itemExcludedAmounts.set(
+            allocation.itemId,
+            add(itemExcludedAmounts.get(allocation.itemId)!, allocatedAmount),
+          );
+        } else {
           const previous = itemAdjustments.get(allocation.itemId)!;
           itemAdjustments.set(allocation.itemId, add(
             previous,
@@ -198,12 +208,14 @@ export function composeFiscalOperationAmounts(
   const difference = add(composed, negate(declared));
   const itemResults = [...itemSubtotals.entries()].map(([itemId, subtotal]) => {
     const adjustment = itemAdjustments.get(itemId)!;
+    const excluded = itemExcludedAmounts.get(itemId)!;
     const itemComposed = add(subtotal, adjustment);
-    const scale = Math.max(subtotal.scale, adjustment.scale, itemComposed.scale);
+    const scale = Math.max(subtotal.scale, adjustment.scale, excluded.scale, itemComposed.scale);
     return {
       itemId,
       itemSubtotal: format(rescale(subtotal, scale), scale),
       allocatedComponentAdjustment: format(rescale(adjustment, scale), scale),
+      excludedComponentAmount: format(rescale(excluded, scale), scale),
       composedCommercialAmount: format(rescale(itemComposed, scale), scale),
     };
   });
