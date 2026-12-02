@@ -470,3 +470,61 @@ test('rejects operation component allocations to unknown fiscal items', () => {
     /Unknown item in component allocation: freight-1 -> missing-item/,
   );
 });
+
+
+test('preserves item-derived fractional base precision until tax rounding', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    items: [{
+      id: 'fractional-item',
+      description: 'Fractional quantity',
+      quantity: '0.333',
+      unitPrice: '1.00',
+      taxProfile: { regime: 'REGULAR' },
+    }],
+  };
+  const rules = [{
+    id: 'fractional-ibs',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '100',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: { scale: 3, mode: 'HALF_UP' as const },
+  }];
+
+  const result = calculateTax(input, rules);
+
+  assert.equal(result.taxableBase, '0.33300');
+  assert.equal(result.taxes.IBS.base, '0.33300');
+  assert.equal(result.taxes.IBS.amount, '0.333');
+});
+
+test('rejects decimal inputs with fractional precision above the technical bound', () => {
+  const input = {
+    ...operation('2026-12-02'),
+    grossAmount: '1.' + '1'.repeat(19),
+  };
+
+  assert.throws(
+    () => calculateTax(input, []),
+    /Decimal exceeds supported precision/,
+  );
+});
+
+test('rejects a rounding scale above the supported technical bound', () => {
+  const rules = [{
+    id: 'excessive-rounding-scale',
+    tax: 'IBS' as const,
+    validFrom: '2026-01-01',
+    ratePercent: '1.00',
+    source: 'test-fixture',
+    version: 'test-1',
+    rounding: { scale: 19, mode: 'HALF_UP' as const },
+  }];
+
+  assert.throws(
+    () => calculateTax(operation('2026-12-02'), rules),
+    /Invalid rounding scale in rule excessive-rounding-scale/,
+  );
+});
