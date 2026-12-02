@@ -92,3 +92,21 @@ test('rejects a non-HTTPS official-host URL', () => {
     /allow-listed official/,
   );
 });
+
+
+test('creates a JSON manifest for the official Conformidade Fácil API', () => {
+  const manifest = createArtifactManifest({
+    ...validInput,
+    fileName: 'cclasstrib-v1.71.json',
+    sourceUrl: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
+  });
+  assert.equal(manifest.sourceId, 'svrs-conformidade-facil');
+  assert.equal(manifest.mediaType, 'application/json');
+});
+
+test('rejects unsupported artifact extensions', () => {
+  assert.throws(
+    () => createArtifactManifest({ ...validInput, fileName: 'table.csv' }),
+    /Only XLSX and JSON/,
+  );
+});
