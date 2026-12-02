@@ -1,5 +1,5 @@
 import type { FiscalOperation, RuleSet, TaxResult } from '@rts/domain';
-import { calculateTax } from '@rts/tax-engine';
+import { calculateTaxWithRuleSet } from '@rts/tax-engine';
 
 export interface SimulationScenario {
   id: string;
@@ -12,27 +12,49 @@ export interface SimulationScenario {
 
 export interface ScenarioResult {
   scenarioId: string;
-  result: TaxResult;
+  /** Absent when the scenario cannot be calculated with its declared RuleSet. */
+  result?: TaxResult;
   passed: boolean;
   failures: string[];
 }
 
+/**
+ * Runs a regression scenario only against its explicitly declared, published
+ * RuleSet. Resolution and operation-date checks are delegated to the fiscal
+ * domain/tax engine so this runner cannot bypass publication or validity rules.
+ */
 export function runScenario(scenario: SimulationScenario): ScenarioResult {
-  if (scenario.ruleSet.effectiveFrom > scenario.referenceDate ||
-      (scenario.ruleSet.effectiveTo && scenario.ruleSet.effectiveTo < scenario.referenceDate)) {
+  let result: TaxResult;
+
+  try {
+    result = calculateTaxWithRuleSet(
+      scenario.operation,
+      [scenario.ruleSet],
+      {
+        referenceDate: scenario.referenceDate,
+        ruleSetId: scenario.ruleSet.id,
+        ruleSetVersion: scenario.ruleSet.version,
+      },
+      scenario.ruleSet.version,
+    );
+  } catch (error) {
     return {
       scenarioId: scenario.id,
-      result: calculateTax(scenario.operation, scenario.ruleSet.rules, scenario.ruleSet.version),
       passed: false,
-      failures: ['ruleSet is outside scenario reference date']
+      failures: [error instanceof Error ? error.message : 'Unknown scenario calculation error'],
     };
   }
 
-  const result = calculateTax(scenario.operation, scenario.ruleSet.rules, scenario.ruleSet.version);
   const failures: string[] = [];
 
-  if (scenario.expected?.taxableBase && result.taxableBase !== scenario.expected.taxableBase) failures.push('taxableBase mismatch');
-  if (scenario.expected?.totalTax && result.totalTax !== scenario.expected.totalTax) failures.push('totalTax mismatch');
+  if (scenario.expected?.taxableBase !== undefined &&
+      result.taxableBase !== scenario.expected.taxableBase) {
+    failures.push('taxableBase mismatch');
+  }
+  if (scenario.expected?.totalTax !== undefined &&
+      result.totalTax !== scenario.expected.totalTax) {
+    failures.push('totalTax mismatch');
+  }
 
   return { scenarioId: scenario.id, result, passed: failures.length === 0, failures };
 }
