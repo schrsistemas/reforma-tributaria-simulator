@@ -60,6 +60,8 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
 
   return new Promise((resolvePromise, rejectPromise) => {
     const request = httpsGet(url, { cert, key, headers: { accept: 'application/json' } }, (response) => {
+      // Attach the stream error handler before any early rejection/resume path.
+      response.on('error', rejectPromise);
       if (response.statusCode !== 200) {
         response.resume();
         rejectPromise(new Error(`Official endpoint returned HTTP ${response.statusCode ?? 'unknown'}`));
@@ -85,7 +87,6 @@ export function requestOfficialJson({ endpoint, cert, key, timeoutMs = REQUEST_T
         chunks.push(chunk);
       });
       response.on('end', () => resolvePromise(Buffer.concat(chunks)));
-      response.on('error', rejectPromise);
     });
     request.setTimeout(timeoutMs, () => request.destroy(new Error('Official endpoint request timed out')));
     request.on('error', rejectPromise);
