@@ -100,6 +100,33 @@ test("rejects a host outside the allowlist without making a request", async () =
   assert.equal(called, false);
 });
 
+test("rejects non-standard HTTPS ports before making a request", async () => {
+  let called = false;
+  const result = await inspectSource(
+    { ...source, official_url: "https://www.gov.br:8443/example" },
+    null,
+    { allowedHosts, fetcher: async () => { called = true; return new Response("no"); } }
+  );
+  assert.equal(result.status, "REJECTED");
+  assert.equal(result.errorCode, "PORT_NOT_ALLOWED");
+  assert.equal(called, false);
+});
+
+test("allows the explicitly registered GNRE HTTPS port 444", async () => {
+  const result = await inspectSource(
+    { ...source, official_url: "https://gnre.pe.gov.br:444/portal" },
+    null,
+    {
+      allowedHosts: new Set(["gnre.pe.gov.br"]),
+      fetcher: async () => new Response("<html>GNRE</html>", {
+        headers: { "content-type": "text/html; charset=utf-8" }
+      })
+    }
+  );
+  assert.equal(result.status, "AVAILABLE");
+  assert.match(result.contentSha256 ?? "", /^[a-f0-9]{64}$/);
+});
+
 test("rejects redirects to prevent host allowlist bypass", async () => {
   const response = new Response(null, { status: 302, headers: { location: "https://attacker.example/" } });
   const result = await inspectSource(source, null, {
