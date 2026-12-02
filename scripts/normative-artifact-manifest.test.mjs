@@ -70,3 +70,25 @@ test('builds a manifest from a local source artifact', async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('rejects timestamps without an explicit UTC Z suffix', () => {
+  assert.throws(
+    () => createArtifactManifest({ ...validInput, retrievedAt: '2026-12-02T12:00:00-03:00' }),
+    /UTC timestamp ending in Z/,
+  );
+});
+
+test('rejects malformed UTC timestamps', () => {
+  assert.throws(
+    () => createArtifactManifest({ ...validInput, retrievedAt: '2026-12-02 12:00:00Z' }),
+    /UTC timestamp ending in Z/,
+  );
+});
+
+test('rejects a non-HTTPS official-host URL', () => {
+  assert.throws(
+    () => createArtifactManifest({ ...validInput, sourceUrl: 'http://www.nfe.fazenda.gov.br/table.xlsx' }),
+    /allow-listed official/,
+  );
+});
