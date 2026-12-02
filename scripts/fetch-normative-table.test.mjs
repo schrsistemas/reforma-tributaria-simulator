@@ -13,8 +13,11 @@ function createMockHttpsGet({ statusCode = 200, contentType = 'application/json;
   const httpsGet = (url, options, callback) => {
     captured = { url, options };
     const request = new EventEmitter();
+    let destroyed = false;
     request.setTimeout = (_milliseconds, handler) => { timeoutHandler = handler; };
     request.destroy = (error) => {
+      if (destroyed) return request;
+      destroyed = true;
       queueMicrotask(() => request.emit('error', error));
       return request;
     };
@@ -28,8 +31,11 @@ function createMockHttpsGet({ statusCode = 200, contentType = 'application/json;
         timeoutHandler?.();
         return;
       }
-      for (const chunk of chunks) response.emit('data', Buffer.from(chunk));
-      response.emit('end');
+      for (const chunk of chunks) {
+        if (destroyed) return;
+        response.emit('data', Buffer.from(chunk));
+      }
+      if (!destroyed) response.emit('end');
     });
     return request;
   };
