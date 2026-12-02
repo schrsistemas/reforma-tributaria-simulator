@@ -56,6 +56,15 @@ function percentageOf(base: Scaled, ratePercent: Scaled): Scaled {
   return { value: base.value * ratePercent.value, scale: base.scale + ratePercent.scale + 2 };
 }
 
+function validateRoundingPolicy(policy: RoundingPolicy, ruleId: string): void {
+  if (!Number.isSafeInteger(policy.scale) || policy.scale < 0) {
+    throw new Error(`Invalid rounding scale in rule ${ruleId}`);
+  }
+  if (!['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP'].includes(policy.mode)) {
+    throw new Error(`Invalid rounding mode in rule ${ruleId}`);
+  }
+}
+
 function toMoney(value: Scaled, policy: RoundingPolicy): string {
   return format(roundScaled(value.value, value.scale, policy.scale, policy.mode), policy.scale);
 }
@@ -113,6 +122,7 @@ export function calculateTax(operation: FiscalOperation, rules: TaxRule[], calcu
     const rule = applicableRule(rules, tax, operation.issuedAt);
     if (!rule) continue;
     const policy = rule.rounding ?? DEFAULT_POLICY;
+    validateRoundingPolicy(policy, rule.id);
     const rate = parseDecimal(rule.ratePercent);
     if (rate.value < 0n) throw new Error(`Negative rate is not supported: ${rule.id}`);
     const amount = toMoney(percentageOf(parseDecimal(base), rate), policy);
