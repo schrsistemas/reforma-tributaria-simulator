@@ -70,13 +70,22 @@ function assertRuleSetStructure(ruleSet: RuleSet): void {
 
   const ruleIds = new Set<string>();
   for (const rule of ruleSet.rules) {
-    if (!rule.id.trim()) throw new Error(`Rule id is required in RuleSet ${ruleSet.id}`);
+    if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
+      throw new Error(`Invalid rule in RuleSet ${ruleSet.id}`);
+    }
+    if (typeof rule.id !== 'string' || !rule.id.trim()) {
+      throw new Error(`Rule id is required in RuleSet ${ruleSet.id}`);
+    }
     if (ruleIds.has(rule.id)) {
       throw new Error(`Duplicate rule id in RuleSet ${ruleSet.id}: ${rule.id}`);
     }
     ruleIds.add(rule.id);
 
-    if (!rule.source.trim() || !rule.version.trim()) {
+    if (rule.tax !== 'IBS' && rule.tax !== 'CBS') {
+      throw new Error(`Invalid tax code in rule ${rule.id}`);
+    }
+    if (typeof rule.source !== 'string' || !rule.source.trim() ||
+        typeof rule.version !== 'string' || !rule.version.trim()) {
       throw new Error(`Rule source and version are required: ${rule.id}`);
     }
     if (!ruleSet.sourceSet.includes(rule.source)) {
