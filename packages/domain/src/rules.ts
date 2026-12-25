@@ -1,4 +1,4 @@
-import { MAX_DECIMAL_INTEGER_DIGITS, MAX_DECIMAL_SCALE, type TaxCode, type TaxRule } from './types.js';
+import { MAX_DECIMAL_INTEGER_DIGITS, MAX_DECIMAL_SCALE, type TaxCode, type TaxRule } from './types.ts';
 
 export interface RuleSet {
   id: string;

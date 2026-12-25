@@ -57,3 +57,14 @@ interação do Ato nº 15 com o adiamento para 01/03/2027 continua **a validar**
   https://www.in.gov.br/web/dou/-/ato-conjunto-rfb/cgibs-n-24-de-22-de-dezembro-de-2026-752399055
 - Comunicado conjunto Receita Federal/CGIBS, 23/12/2026 (Ministério da Fazenda):
   https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria
+
+## Implementação no motor (25/12/2026)
+
+`packages/domain/src/reforma-vigencias.ts`: calendário configurável
+`REFORMA_CALENDAR_2026_12` (leiaute 02/02/2027, cobrança 01/03/2027
+reversível por configuração com referendo pendente, validação
+15/03/2027), `resolveReformaPhase(data, regime)` com destaque de teste
+CBS 10,4% + IBS 0,1% até 28/02/2027 sem recolhimento, Simples puro sem
+destaque até 28/02/2027 e IS sem alíquota hardcoded/sem cálculo, e
+`buildTestHighlightRuleSet()` resolvível pelo `resolveRuleSet` existente.
+Testes dourados por data em `reforma-vigencias.test.ts`.

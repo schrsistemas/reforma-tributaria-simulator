@@ -46,7 +46,10 @@ test('resolves the only published RuleSet effective on the reference date', () =
 test('does not resolve a RuleSet outside its effective period', () => {
   assert.throws(
     () => resolveRuleSet(
-      [publishedRuleSet({ effectiveTo: '2027-06-30' })],
+      [publishedRuleSet({
+        effectiveTo: '2027-06-30',
+        rules: publishedRuleSet().rules.map((rule) => ({ ...rule, validTo: '2027-06-30' })),
+      })],
       { referenceDate: '2027-07-01' },
     ),
     /No published RuleSet/,
