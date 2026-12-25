@@ -2,7 +2,7 @@
 
 ## Decisões
 
-- Monorepo: schrsistemas/reforma-tributaria-simulator.
+- Monorepo: reforma-tributaria-simulator.
 - Branch: main; sem branches e sem Pull Requests.
 - API central: Node.js 22+, TypeScript e Fastify.
 - Persistência SaaS: PostgreSQL na VPS.

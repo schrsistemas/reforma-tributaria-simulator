@@ -46,8 +46,12 @@ if (/CLOUDFLARE_(?:API_TOKEN|ACCOUNT_ID)\s*=\s*[^$\s]{4,}/i.test(html)) {
   throw new Error('Possible Cloudflare credential in static site');
 }
 
-if (!html.includes('Simulador da Reforma Tributária · SchrSistemas')) {
+if (!html.includes('Simulador da Reforma Tributária')) {
   throw new Error('Simulator title missing');
+}
+
+if (/schr/i.test(html)) {
+  throw new Error('Commercial brand must not appear on the public simulator surface');
 }
 
 for (const id of ['operationDate', 'vigenciaRegime', 'reformaPhase']) {

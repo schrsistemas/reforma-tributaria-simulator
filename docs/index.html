@@ -25,8 +25,8 @@ input,select{background:#fff;border-color:#888;color:#1b1b1b}
 @media(max-width:700px){.top{background:#f8f9fa}.bottomNav{background:#fffffff2}}
 </style></head>
 <body>
-<div class="shell"><div class="govbar"><b>Simulador da SchrSistemas</b> — ferramenta privada de simulação, sem vínculo com Gov.br, SEFAZ, Receita Federal ou CGIBS. Confira sempre a fonte oficial.</div>
-<header class="top"><div><div class="brand">Simulador da Reforma Tributária · SchrSistemas</div><div class="muted">Domínio Fiscal • Simulação empresarial • Painel de Controle</div></div><div style="display:flex;gap:8px;align-items:center"><button id="installBtn" class="installBtn" type="button">＋ Instalar aplicativo</button><span class="badge">INFRAESTRUTURA GRATUITA / CLOUDFLARE</span></div></header>
+<div class="shell"><div class="govbar"><b>Simulador da Reforma Tributária</b> — ferramenta independente de simulação, sem vínculo com Gov.br, SEFAZ, Receita Federal ou CGIBS. Confira sempre a fonte oficial.</div>
+<header class="top"><div><div class="brand">Simulador da Reforma Tributária</div><div class="muted">Domínio Fiscal • Simulação empresarial • Painel de Controle</div></div><div style="display:flex;gap:8px;align-items:center"><button id="installBtn" class="installBtn" type="button">＋ Instalar aplicativo</button><span class="badge">INFRAESTRUTURA GRATUITA / CLOUDFLARE</span></div></header>
 <nav class="nav" aria-label="Navegação principal">
 <a class="routeLink active" href="#dashboard">Painel</a>
 <a class="routeLink" href="#radar">Radar Fiscal</a>
@@ -50,7 +50,7 @@ Antes → Transição → Depois
 Resultado → regras usadas → fonte → data de vigência</div></div></section><section id="dashboard" class="view active"><div class="grid">
 <section class="card"><h1 class="title">Simulação fiscal</h1><div class="subtitle">Operação completa com empresa, regime, UF, operação comercial e TEF. Todos os dados abaixo são fictícios e simulados.</div>
 <h3>Empresa simulada</h3>
-<label>Empresa / CNPJ fictício</label><input id="company" value="SCHR SISTEMAS COMERCIAIS LTDA • 00.000.000/0001-00">
+<label>Empresa / CNPJ fictício</label><input id="company" value="EMPRESA EXEMPLO LTDA • 00.000.000/0001-00">
 <div class="metrics"><div class="metric"><small>CRT</small><b id="crtLabel">3 · Regime normal</b></div><div class="metric"><small>UF origem</small><b id="ufLabel">SC</b></div><div class="metric"><small>Município</small><b>Joinville</b></div></div>
 <label>CRT</label><select id="crt"><option value="1">1 · Simples Nacional</option><option value="2">2 · Simples — excesso de sublimite</option><option value="3" selected>3 · Regime normal</option></select>
 <label>UF de origem</label><select id="uf"><option>SC</option><option>PR</option><option>RS</option><option>SP</option><option>MG</option><option>RJ</option><option>BA</option><option>GO</option></select>
@@ -135,7 +135,7 @@ LLM
 ↓
 VALIDAÇÃO
 ↓
-RESPOSTA AUDITÁVEL</div><a class="source" href="https://github.com/schrsistemas/reforma-tributaria-simulator/blob/main/docs/AI_RAG_MCP_LLM.md" target="_blank" rel="noopener">Abrir documentação técnica RAG / MCP / LLM</a></section></div></section>
+RESPOSTA AUDITÁVEL</div><a class="source" href="./AI-RAG-MCP.md" target="_blank" rel="noopener">Abrir documentação técnica RAG / MCP / LLM</a></section></div></section>
 
 <section id="simulators" class="view"><div class="card"><h1 class="title">Hub de Simuladores</h1><div class="subtitle">Escolha o domínio. Todos os cenários desta interface são fictícios e não executam operações financeiras ou fiscais reais.</div><div class="radar">
 <button class="source actionCard" type="button" data-simulator="reforma"><h3>Reforma Tributária</h3><div class="line"><span>IBS / CBS / transição</span><span class="pill">ABRIR SIMULADOR →</span></div></button>
