@@ -334,9 +334,9 @@ test('rejects media types that only begin with application/json', async () => {
   );
 });
 
-test('rejects invalid response limits before opening a request', async () => {
+test('rejects invalid response limits before opening a request', () => {
   const mock = createMockHttpsGet({ chunks: ['{}'] });
-  await assert.rejects(
+  assert.throws(() =>
     requestOfficialJson({
       endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
       cert: Buffer.from('cert'),
@@ -349,9 +349,9 @@ test('rejects invalid response limits before opening a request', async () => {
   assert.equal(mock.getCaptured(), undefined);
 });
 
-test('rejects invalid timeout values before opening a request', async () => {
+test('rejects invalid timeout values before opening a request', () => {
   const mock = createMockHttpsGet({ chunks: ['{}'] });
-  await assert.rejects(
+  assert.throws(() =>
     requestOfficialJson({
       endpoint: 'https://cff.svrs.rs.gov.br/api/v1/consultas/classTrib',
       cert: Buffer.from('cert'),

@@ -58,7 +58,7 @@ Resultado → regras usadas → fonte → data de vigência</div></div></section
 <h3>TEF pré-configurado</h3><div class="metrics"><div class="metric"><small>Provedor</small><b>SIM-TEF</b></div><div class="metric"><small>Terminal</small><b>TERM-001</b></div><div class="metric"><small>Forma</small><b>Cartão</b></div></div><div class="ok">Ambiente 100% simulado: autorização, NSU, código de autorização, captura, liquidação e conciliação são fictícios, porém seguem o fluxo operacional de um TEF real.</div><h3 style="margin-top:15px">PIX pré-configurado</h3>
 <div class="metrics"><div class="metric"><small>Provedor</small><b>SIM-PIX</b></div><div class="metric"><small>Chave</small><b>SIMULADA</b></div><div class="metric"><small>Expiração</small><b>15 min</b></div></div>
 <div class="ok">PIX é totalmente fictício. O simulador gera um TXID e um payload visual de QR Code, mas nunca inicia uma cobrança bancária real.</div><h3 style="margin-top:15px">Operação</h3>
-<label>Cenário</label><select id="scenario"><option>Venda padrão</option><option>Venda com redução</option><option>Operação interestadual</option></select>
+<label>Data da operação</label><input id="operationDate" type="date" value="2027-01-15"><label>Regime para vigência</label><select id="vigenciaRegime"><option value="REGULAR">Regime regular</option><option value="SIMPLES_PURO">Simples puro (não optante)</option></select><div id="reformaPhase" class="warn" aria-live="polite">Fase da reforma: calculando…</div><label>Cenário</label><select id="scenario"><option>Venda padrão</option><option>Venda com redução</option><option>Operação interestadual</option></select>
 <label>Produto / NCM fictício</label><input id="ncm" value="0000.00.00 • Produto demonstrativo">
 <label>CFOP da operação</label><input id="cfop" value="5.102 • Venda demonstrativa">
 <label>Base tributável (R$)</label><input id="base" value="1000.00" inputmode="decimal"><label>IBS (%) — parâmetro do cenário</label><input id="ibs" value="10.00" inputmode="decimal"><label>CBS (%) — parâmetro do cenário</label><input id="cbs" value="5.00" inputmode="decimal">
@@ -739,5 +739,13 @@ $('officialCalcCompare')?.addEventListener('click',()=>{
  }catch(error){$('officialCalcResult').textContent='ERRO: '+error.message;}
 });
 })();
-</script></body>
+</script><script>(function(){/* Espelho mínimo de packages/domain/src/reforma-vigencias.ts (resolveReformaPhase) para o site estático. */
+var CAL={layout:'2027-02-02',collection:'2027-03-01',validation:'2027-03-15',testUntil:'2027-02-28'};
+function fmt(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function render(){var date=document.getElementById('operationDate').value;var regime=document.getElementById('vigenciaRegime').value;var out=document.getElementById('reformaPhase');if(!date){out.textContent='Informe a data da operação para ver a fase da reforma.';return;}
+var collection=date>=CAL.collection;var mode=collection?'REGULAR':(regime==='SIMPLES_PURO'?'NONE':(date<=CAL.testUntil?'TEST_INFORMATIVE':'NONE'));
+var label=mode==='REGULAR'?'Cobrança CBS/IBS/IS vigente':(mode==='TEST_INFORMATIVE'?'Destaque de teste CBS 10,4% + IBS 0,1%, sem recolhimento':'Sem destaque no novo modelo (Simples puro até 28/02/2027)');
+out.innerHTML='<strong>Fase da reforma em '+fmt(date)+':</strong> '+label+'.<br>Leiaute IS (02/02/2027): '+(date>=CAL.layout?'em produção':'ainda não')+' · Cobrança (01/03/2027, referendo STF pendente): '+(collection?'vigente':'ainda não')+' · Validações IS (15/03/2027): '+(date>=CAL.validation?'vigentes':'ainda não')+'.<br><small>Fontes: NT 2026.013/IT 2026.004, STF ADIs 8.053/8.071, comunicado RFB/CGIBS 23/12/2026, Ato Conjunto 27/2026. IS sem alíquota hardcoded; não calculado.</small>';}
+['operationDate','vigenciaRegime'].forEach(function(id){document.getElementById(id).addEventListener('change',render);document.getElementById(id).addEventListener('input',render);});
+render();})();</script></body>
 </html>

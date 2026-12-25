@@ -37,6 +37,14 @@ test('reconciles using explicit per-component commercial treatments', () => {
     declaredGrossAmount: '115.00',
     difference: '0.00',
     reconciled: true,
+    items: [{
+      itemId: 'item-1',
+      itemSubtotal: '100.00',
+      allocatedComponentAdjustment: '0.00',
+      excludedComponentAmount: '0.00',
+      composedCommercialAmount: '100.00',
+    }],
+    unallocatedComponentIds: ['freight-1', 'discount-1', 'insurance-1'],
   });
 });
 

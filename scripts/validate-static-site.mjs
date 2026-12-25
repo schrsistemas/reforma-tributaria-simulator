@@ -46,8 +46,14 @@ if (/CLOUDFLARE_(?:API_TOKEN|ACCOUNT_ID)\s*=\s*[^$\s]{4,}/i.test(html)) {
   throw new Error('Possible Cloudflare credential in static site');
 }
 
-if (!html.includes('PORTAL SIMULADOR FACILITADOR')) {
-  throw new Error('Facilitator portal title missing');
+if (!html.includes('Simulador da Reforma Tributária · SchrSistemas')) {
+  throw new Error('Simulator title missing');
+}
+
+for (const id of ['operationDate', 'vigenciaRegime', 'reformaPhase']) {
+  if (!html.includes(`id="${id}"`)) {
+    throw new Error(`Missing reforma phase UI hook: ${id}`);
+  }
 }
 
 if (!html.includes('id="calculadora-consumo"')) {

@@ -28,7 +28,8 @@ function incidentPool(initialConditions: Array<Record<string, unknown>>) {
         return { rows: [{ id }], rowCount: 1 };
       }
       if (sql.includes("INSERT INTO fiscal.normative_collector_incident_events")) {
-        events.push(String(values[1]));
+        // RESOLVED vai como literal no SQL; demais tipos como parâmetro $2.
+        events.push(String(values[1] ?? (sql.includes("'RESOLVED'") ? "RESOLVED" : values[1])));
         return { rows: [], rowCount: 1 };
       }
       if (sql.includes("UPDATE fiscal.normative_collector_incidents")) {

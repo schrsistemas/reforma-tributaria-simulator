@@ -3,7 +3,7 @@ import {
   composeFiscalOperationAmounts,
   type FiscalAmountCompositionResult,
   type FiscalAmountCompositionPolicy,
-} from './amount-composition.js';
+} from './amount-composition.ts';
 
 export interface TaxBaseScenarioPolicy extends FiscalAmountCompositionPolicy {
   policyId: string;

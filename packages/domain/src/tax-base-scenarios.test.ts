@@ -39,7 +39,11 @@ test('builds independent IBS and CBS commercial scenarios', () => {
 
   assert.equal(result.operationId, 'independent-bases-test');
   assert.equal(result.IBS.composition.composedCommercialTotal, '105.00');
-  assert.equal(result.CBS.composition.composedCommercialTotal, '95.00');
+  // CBS: frete EXCLUDE (fora do total) + desconto ADD => 100 + 5 = 105,
+  // com o frete visível em excludedComponentsTotal (independência do IBS).
+  assert.equal(result.CBS.composition.composedCommercialTotal, '105.00');
+  assert.equal(result.CBS.composition.excludedComponentsTotal, '10.00');
+  assert.equal(result.IBS.composition.excludedComponentsTotal, '0.00');
   assert.equal(result.IBS.policyVersion, 'draft-1');
   assert.equal(result.CBS.policyVersion, 'draft-2');
   assert.equal(result.IBS.status, 'COMMERCIAL_SCENARIO_ONLY');

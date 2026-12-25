@@ -27,7 +27,8 @@ test("worker ledger records successful runs and JSON counters", async () => {
   assert.deepEqual(result, { checked: 12, changed: 2, errors: 0 });
   assert.equal(client.calls.length, 2);
   assert.match(client.calls[0]!.sql, /RUNNING/);
-  assert.match(client.calls[1]!.sql, /SUCCEEDED/);
+  // Status final vai como parâmetro $2 (valor conferido abaixo), não no texto SQL.
+  assert.match(client.calls[1]!.sql, /run_status = \$2/);
   assert.equal(client.calls[1]!.values?.[0], "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
   assert.equal(client.calls[1]!.values?.[1], "SUCCEEDED");
   assert.equal(client.calls[1]!.values?.[2], JSON.stringify({ checked: 12, changed: 2, errors: 0 }));

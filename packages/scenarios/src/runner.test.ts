@@ -74,7 +74,9 @@ test('does not calculate when the RuleSet is outside the scenario reference date
 
   assert.equal(result.passed, false);
   assert.equal(result.result, undefined);
-  assert.match(result.failures[0] ?? '', /No published RuleSet/);
+  // Regra aberta dentro de RuleSet com fim fixo é rejeitada na validação,
+  // antes da resolução por data — continua sem calcular.
+  assert.match(result.failures[0] ?? '', /Rule exceeds RuleSet effective period/);
 });
 
 test('rejects operation date that differs from scenario reference date', () => {
